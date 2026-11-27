@@ -1,8 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  User, Lock, Mail, Calendar, Key, AlertTriangle, CheckCircle, X, List 
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { User, Lock, Mail, Calendar, Key, AlertTriangle, CheckCircle, X, List } from 'lucide-react';
 import { accountApi, type UserProfile, type AuditLogItem } from '../services/api';
 
 interface AccountModalsProps {
@@ -21,29 +18,25 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
   onLogout,
 }) => {
   const [activeTab, setActiveTab] = useState<'login' | 'register' | 'forgot'>('login');
-  
-  // Auth Form State
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [dob, setDob] = useState('');
   const [tosAccepted, setTosAccepted] = useState(false);
   const [ppAccepted, setPpAccepted] = useState(false);
-  
-  // Settings Form State
+
   const [newName, setNewName] = useState('');
   const [newNoteId, setNewNoteId] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  
-  // Status state
+
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
   const [activeSettingsTab, setActiveSettingsTab] = useState<'profile' | 'password' | 'logs'>('profile');
 
-  // Load user data into edit states when modal opens/user changes
   useEffect(() => {
     if (currentUser) {
       setNewName(currentUser.name);
@@ -66,21 +59,18 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
 
   if (!isOpen) return null;
 
-  // ---------------------------------------------------------------------------
-  // Action Handlers
-  // ---------------------------------------------------------------------------
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setErrorMsg(null);
     try {
-      const res = await accountApi.login({ email, password });
+      const res = await accountApi.login({ noteId: email, password });
       onAuthSuccess(res.data);
-      setSuccessMsg('Logged in successfully!');
+      setSuccessMsg('Logged in successfully.');
       setTimeout(() => {
         setSuccessMsg(null);
         onClose();
-      }, 1000);
+      }, 900);
     } catch (err: any) {
       setErrorMsg(err.message || 'Login failed. Please check credentials.');
     } finally {
@@ -93,11 +83,10 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
     setLoading(true);
     setErrorMsg(null);
 
-    // Client-side age check warning
     const birthYear = new Date(dob).getFullYear();
     const currentYear = new Date().getFullYear();
     if (currentYear - birthYear < 13) {
-      setErrorMsg('COPPA Restriction: Registration is not permitted for individuals under 13.');
+      setErrorMsg('Registration is not permitted for individuals under 13.');
       setLoading(false);
       return;
     }
@@ -105,13 +94,13 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
     try {
       await accountApi.register({
         name,
-        email,
+        noteId: email,
         dateOfBirth: dob,
         password,
         tosAccepted,
-        ppAccepted
+        ppAccepted,
       });
-      setSuccessMsg('Your sign-up request has been sent to the developer for approval.');
+      setSuccessMsg('Your sign-up request has been sent for approval.');
       setName('');
       setEmail('');
       setDob('');
@@ -121,7 +110,7 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
       setTimeout(() => {
         setSuccessMsg(null);
         setActiveTab('login');
-      }, 5000);
+      }, 3000);
     } catch (err: any) {
       setErrorMsg(err.message || 'Registration failed.');
     } finally {
@@ -135,12 +124,12 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
     setErrorMsg(null);
     try {
       await accountApi.forgotPassword(email);
-      setSuccessMsg('Your password reset request has been sent to the developer.');
+      setSuccessMsg('Password reset request submitted.');
       setEmail('');
       setTimeout(() => {
         setSuccessMsg(null);
         setActiveTab('login');
-      }, 5000);
+      }, 3000);
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to submit reset request.');
     } finally {
@@ -159,7 +148,7 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
         noteId: newNoteId !== currentUser?.noteId ? newNoteId : undefined,
       });
       onAuthSuccess(updated);
-      setSuccessMsg('Profile updated successfully.');
+      setSuccessMsg('Profile updated.');
       loadLogs();
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to update profile.');
@@ -175,11 +164,11 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
     setSuccessMsg(null);
     try {
       await accountApi.changePassword({ currentPassword, newPassword });
-      setSuccessMsg('Password changed successfully. Logging out of all sessions...');
+      setSuccessMsg('Password changed. Logging out...');
       setTimeout(() => {
         onLogout();
         onClose();
-      }, 2000);
+      }, 1500);
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to change password.');
     } finally {
@@ -188,126 +177,118 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#1A1A1A]/80 backdrop-blur-sm flex items-center justify-center p-4 text-charcoal select-none">
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-creamCard dark:bg-charcoalDarkCard border border-charcoal/15 dark:border-white/10 rounded-[32px] shadow-2xl overflow-hidden max-w-2xl w-full flex flex-col md:flex-row h-[550px]"
-      >
-        {/* Left Side: Dynamic Info Banner */}
-        <div className="md:w-1/3 bg-gradient-to-br from-warmAmber to-warmAmberHover p-8 text-white flex flex-col justify-between shrink-0">
+    <div className="fixed inset-0 z-50 bg-[#101112]/85 flex items-center justify-center p-4 text-[#E8E5DE] select-none">
+      <div className="bg-[#1C1E20] border border-[#3A3E42] overflow-hidden max-w-2xl w-full flex flex-col md:flex-row h-[550px]">
+        <div className="md:w-1/3 bg-[#151618] border-b md:border-b-0 md:border-r border-[#2B2E31] p-7 flex flex-col justify-between shrink-0">
           <div>
-            <h2 className="text-2xl font-serif font-bold tracking-tight mb-2">
-              {currentUser ? 'Your Profile' : 'Aura Space'}
+            <div className="w-8 h-8 border border-[#C5A46D] bg-[#101112] flex items-center justify-center text-[#C5A46D] font-semibold text-xs mb-5">
+              S
+            </div>
+            <h2 className="text-lg font-semibold tracking-tight text-[#E8E5DE] mb-2">
+              {currentUser ? 'Account Profile' : 'Strata Account'}
             </h2>
-            <p className="text-xs text-white/80 leading-relaxed">
-              {currentUser 
-                ? 'Manage your personal security settings, export your data portability files, or view user activity history logs.' 
-                : 'Secure your notes workspace and synchronize your ideas safely with end-to-end PII encryption at rest.'}
+            <p className="text-xs text-[#A3A3A3] leading-relaxed">
+              {currentUser
+                ? 'Manage security settings, credentials, and activity logs.'
+                : 'Authenticate to manage your workspace credentials and local audit logs.'}
             </p>
           </div>
+          <div className="text-[10px] font-mono uppercase tracking-wider text-[#C5A46D]">Local Security</div>
         </div>
 
-        {/* Right Side: Tab Contents */}
-        <div className="flex-1 p-8 flex flex-col overflow-y-auto relative text-charcoal dark:text-white">
-          <button 
+        <div className="flex-1 p-7 flex flex-col overflow-y-auto relative text-[#E8E5DE]">
+          <button
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 rounded-full hover:bg-charcoal/5 dark:hover:bg-white/5 transition-all text-charcoalMuted dark:text-gray-400 cursor-pointer"
+            className="absolute top-4 right-4 p-1.5 border border-transparent hover:border-[#2B2E31] text-[#A3A3A3] hover:text-[#E8E5DE] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
 
-          {/* Error and Success Alert Banners */}
-          <AnimatePresence>
-            {errorMsg && (
-              <motion.div 
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mb-4 p-3 bg-rose-500/10 border border-rose-500/20 text-rose-500 rounded-xl text-xs flex items-start gap-2.5"
-              >
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{errorMsg}</span>
-              </motion.div>
-            )}
-            {successMsg && (
-              <motion.div 
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mb-4 p-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-xl text-xs flex items-start gap-2.5"
-              >
-                <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{successMsg}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {errorMsg && (
+            <div className="mb-4 p-3 bg-[#101112] border border-[#C5A46D] text-[#E8E5DE] text-xs flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#C5A46D]" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+          {successMsg && (
+            <div className="mb-4 p-3 bg-[#C5A46D]/10 border border-[#C5A46D] text-[#C5A46D] text-xs flex items-start gap-2.5">
+              <CheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{successMsg}</span>
+            </div>
+          )}
 
           {!currentUser ? (
-            /* =================================================================
-             * GUEST MODE: AUTHENTICATION
-             * ================================================================= */
             <div className="flex-1 flex flex-col">
-              {/* Tab Selector */}
-              <div className="flex border-b border-charcoal/10 dark:border-white/5 mb-6 shrink-0">
+              <div className="flex border-b border-[#2B2E31] mb-6 shrink-0">
                 <button
-                  onClick={() => { setActiveTab('login'); setErrorMsg(null); }}
-                  className={`pb-3 px-4 text-xs font-sans font-bold border-b-2 transition-all cursor-pointer ${
-                    activeTab === 'login' 
-                      ? 'border-warmAmber text-warmAmber' 
-                      : 'border-transparent text-charcoalMuted dark:text-gray-400 hover:text-charcoal dark:hover:text-white'
+                  onClick={() => {
+                    setActiveTab('login');
+                    setErrorMsg(null);
+                  }}
+                  className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+                    activeTab === 'login' ? 'border-[#C5A46D] text-[#C5A46D]' : 'border-transparent text-[#A3A3A3] hover:text-[#E8E5DE]'
                   }`}
                 >
                   Sign In
                 </button>
                 <button
-                  onClick={() => { setActiveTab('register'); setErrorMsg(null); }}
-                  className={`pb-3 px-4 text-xs font-sans font-bold border-b-2 transition-all cursor-pointer ${
-                    activeTab === 'register' 
-                      ? 'border-warmAmber text-warmAmber' 
-                      : 'border-transparent text-charcoalMuted dark:text-gray-400 hover:text-charcoal dark:hover:text-white'
+                  onClick={() => {
+                    setActiveTab('register');
+                    setErrorMsg(null);
+                  }}
+                  className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+                    activeTab === 'register' ? 'border-[#C5A46D] text-[#C5A46D]' : 'border-transparent text-[#A3A3A3] hover:text-[#E8E5DE]'
                   }`}
                 >
-                  Create Account
+                  Register
                 </button>
               </div>
 
               {activeTab === 'login' && (
                 <form onSubmit={handleLogin} className="space-y-4 flex-1 flex flex-col justify-between">
                   <div className="space-y-4">
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-sans font-bold uppercase text-charcoalMuted dark:text-gray-400">Email Address</label>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-semibold uppercase tracking-wider text-[#A3A3A3]">
+                        Note ID / Email
+                      </label>
                       <div className="relative">
-                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-charcoalMuted dark:text-gray-400" />
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A3A3A3]" />
                         <input
-                          type="email"
+                          type="text"
                           required
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          placeholder="name@domain.com"
-                          className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-charcoal/15 dark:border-white/10 bg-transparent text-sm focus:border-warmAmber focus:ring-0 outline-none"
+                          placeholder="user123"
+                          className="w-full pl-10 pr-3.5 py-2 border border-[#2B2E31] focus:border-[#C5A46D] bg-[#101112] text-xs outline-none text-[#E8E5DE]"
                         />
                       </div>
                     </div>
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <div className="flex justify-between items-center">
-                        <label className="text-[10px] font-sans font-bold uppercase text-charcoalMuted dark:text-gray-400">Password</label>
+                        <label className="text-[10px] font-semibold uppercase tracking-wider text-[#A3A3A3]">
+                          Password
+                        </label>
                         <button
                           type="button"
-                          onClick={() => { setActiveTab('forgot'); setErrorMsg(null); setSuccessMsg(null); }}
-                          className="text-[10px] font-sans font-bold text-warmAmber hover:underline cursor-pointer"
+                          onClick={() => {
+                            setActiveTab('forgot');
+                            setErrorMsg(null);
+                            setSuccessMsg(null);
+                          }}
+                          className="text-[10px] font-semibold text-[#C5A46D] hover:underline cursor-pointer"
                         >
                           Forgot Password?
                         </button>
                       </div>
                       <div className="relative">
-                        <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-charcoalMuted dark:text-gray-400" />
+                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A3A3A3]" />
                         <input
                           type="password"
                           required
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="••••••••••••"
-                          className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-charcoal/15 dark:border-white/10 bg-transparent text-sm focus:border-warmAmber focus:ring-0 outline-none"
+                          className="w-full pl-10 pr-3.5 py-2 border border-[#2B2E31] focus:border-[#C5A46D] bg-[#101112] text-xs outline-none text-[#E8E5DE]"
                         />
                       </div>
                     </div>
@@ -315,7 +296,7 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-charcoal hover:bg-charcoal/90 text-white dark:bg-white dark:text-neutral-900 hover:dark:bg-white/90 py-3 rounded-xl text-xs font-sans font-bold transition-all shadow-md mt-6 cursor-pointer"
+                    className="w-full bg-[#C5A46D] hover:bg-[#D4B684] text-[#101112] py-2.5 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
                   >
                     {loading ? 'Signing In...' : 'Access Account'}
                   </button>
@@ -325,81 +306,81 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
               {activeTab === 'register' && (
                 <form onSubmit={handleRegister} className="space-y-3.5 flex-1 flex flex-col justify-between overflow-y-auto pr-1">
                   <div className="space-y-3.5">
-                    <div className="grid grid-cols-2 gap-3.5">
+                    <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="text-[10px] font-sans font-bold uppercase text-charcoalMuted dark:text-gray-400">Legal Name</label>
+                        <label className="text-[10px] font-semibold uppercase text-[#A3A3A3]">Full Name</label>
                         <input
                           type="text"
                           required
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder="Jane Doe"
-                          className="w-full px-3.5 py-2 rounded-xl border border-charcoal/15 dark:border-white/10 bg-transparent text-sm focus:border-warmAmber focus:ring-0 outline-none"
+                          className="w-full px-3 py-2 border border-[#2B2E31] focus:border-[#C5A46D] bg-[#101112] text-xs outline-none"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[10px] font-sans font-bold uppercase text-charcoalMuted dark:text-gray-400">Date of Birth</label>
+                        <label className="text-[10px] font-semibold uppercase text-[#A3A3A3]">Date of Birth</label>
                         <input
                           type="date"
                           required
                           value={dob}
                           onChange={(e) => setDob(e.target.value)}
-                          className="w-full px-3.5 py-2 rounded-xl border border-charcoal/15 dark:border-white/10 bg-transparent text-sm focus:border-warmAmber focus:ring-0 outline-none"
+                          className="w-full px-3 py-2 border border-[#2B2E31] focus:border-[#C5A46D] bg-[#101112] text-xs outline-none"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] font-sans font-bold uppercase text-charcoalMuted dark:text-gray-400">Email Address</label>
+                      <label className="text-[10px] font-semibold uppercase text-[#A3A3A3]">Note ID / Email</label>
                       <input
-                        type="email"
+                        type="text"
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="jane@domain.com"
-                        className="w-full px-3.5 py-2 rounded-xl border border-charcoal/15 dark:border-white/10 bg-transparent text-sm focus:border-warmAmber focus:ring-0 outline-none"
+                        className="w-full px-3 py-2 border border-[#2B2E31] focus:border-[#C5A46D] bg-[#101112] text-xs outline-none"
                       />
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] font-sans font-bold uppercase text-charcoalMuted dark:text-gray-400">Password (Min 12 Chars)</label>
+                      <label className="text-[10px] font-semibold uppercase text-[#A3A3A3]">Password</label>
                       <input
                         type="password"
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Must contain upper, lower, numbers, symbols"
-                        className="w-full px-3.5 py-2 rounded-xl border border-charcoal/15 dark:border-white/10 bg-transparent text-sm focus:border-warmAmber focus:ring-0 outline-none"
+                        placeholder="Minimum 12 characters"
+                        className="w-full px-3 py-2 border border-[#2B2E31] focus:border-[#C5A46D] bg-[#101112] text-xs outline-none"
                       />
                     </div>
 
-                    <div className="space-y-2 mt-2 pt-1 border-t border-charcoal/10 dark:border-white/5">
-                      <label className="flex items-start gap-2.5 text-[10px] text-charcoalMuted dark:text-gray-400 cursor-pointer">
+                    <div className="space-y-2 pt-2 border-t border-[#2B2E31]">
+                      <label className="flex items-start gap-2 text-[11px] text-[#A3A3A3] cursor-pointer">
                         <input
                           type="checkbox"
                           required
                           checked={tosAccepted}
                           onChange={(e) => setTosAccepted(e.target.checked)}
-                          className="mt-0.5 accent-warmAmber cursor-pointer"
+                          className="mt-0.5 accent-[#C5A46D] cursor-pointer"
                         />
-                        <span>I accept the Aura Space Terms of Service and user code conditions</span>
+                        <span>I accept the Terms of Service</span>
                       </label>
-                      <label className="flex items-start gap-2.5 text-[10px] text-charcoalMuted dark:text-gray-400 cursor-pointer">
+                      <label className="flex items-start gap-2 text-[11px] text-[#A3A3A3] cursor-pointer">
                         <input
                           type="checkbox"
                           required
                           checked={ppAccepted}
                           onChange={(e) => setPpAccepted(e.target.checked)}
-                          className="mt-0.5 accent-warmAmber cursor-pointer"
+                          className="mt-0.5 accent-[#C5A46D] cursor-pointer"
                         />
-                        <span>I consent to personal data collection under the Privacy Policy</span>
+                        <span>I consent to local data storage under the Privacy Policy</span>
                       </label>
                     </div>
                   </div>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-charcoal hover:bg-charcoal/90 text-white dark:bg-white dark:text-neutral-900 hover:dark:bg-white/90 py-2.5 rounded-xl text-xs font-sans font-bold transition-all shadow-md mt-4 cursor-pointer"
+                    className="w-full bg-[#C5A46D] hover:bg-[#D4B684] text-[#101112] py-2.5 text-xs font-semibold uppercase tracking-wider transition-colors mt-3 cursor-pointer"
                   >
                     {loading ? 'Creating...' : 'Register Workspace'}
                   </button>
@@ -409,37 +390,38 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
               {activeTab === 'forgot' && (
                 <form onSubmit={handleForgotPassword} className="space-y-4 flex-1 flex flex-col justify-between">
                   <div className="space-y-4">
-                    <h3 className="text-sm font-sans font-bold text-charcoal dark:text-white mb-2">Reset Password</h3>
-                    <p className="text-[11px] text-charcoalMuted dark:text-gray-400 leading-relaxed">
-                      Enter your email address below and we'll submit a reset request to the developer.
+                    <h3 className="text-sm font-semibold text-[#E8E5DE]">Reset Password</h3>
+                    <p className="text-xs text-[#A3A3A3] leading-relaxed">
+                      Enter your Note ID or email address to submit a reset request.
                     </p>
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-sans font-bold uppercase text-charcoalMuted dark:text-gray-400">Email Address</label>
-                      <div className="relative">
-                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-charcoalMuted dark:text-gray-400" />
-                        <input
-                          type="email"
-                          required
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="name@domain.com"
-                          className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-charcoal/15 dark:border-white/10 bg-transparent text-sm focus:border-warmAmber focus:ring-0 outline-none"
-                        />
-                      </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-semibold uppercase text-[#A3A3A3]">Email / Note ID</label>
+                      <input
+                        type="text"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="name@domain.com"
+                        className="w-full px-3.5 py-2 border border-[#2B2E31] focus:border-[#C5A46D] bg-[#101112] text-xs outline-none"
+                      />
                     </div>
                   </div>
                   <div className="flex flex-col gap-2 mt-6">
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full bg-charcoal hover:bg-charcoal/90 text-white dark:bg-white dark:text-neutral-900 hover:dark:bg-white/90 py-3 rounded-xl text-xs font-sans font-bold transition-all shadow-md cursor-pointer"
+                      className="w-full bg-[#C5A46D] hover:bg-[#D4B684] text-[#101112] py-2.5 text-xs font-semibold uppercase tracking-wider cursor-pointer"
                     >
-                      {loading ? 'Sending Request...' : 'Send Request'}
+                      {loading ? 'Sending...' : 'Send Request'}
                     </button>
                     <button
                       type="button"
-                      onClick={() => { setActiveTab('login'); setErrorMsg(null); setSuccessMsg(null); }}
-                      className="w-full border border-charcoal/15 dark:border-white/10 text-charcoal dark:text-white py-2 rounded-xl text-xs font-sans font-bold transition-all cursor-pointer"
+                      onClick={() => {
+                        setActiveTab('login');
+                        setErrorMsg(null);
+                        setSuccessMsg(null);
+                      }}
+                      className="w-full border border-[#2B2E31] text-[#E8E5DE] py-2 text-xs font-medium cursor-pointer"
                     >
                       Back to Sign In
                     </button>
@@ -448,32 +430,41 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
               )}
             </div>
           ) : (
-            /* =================================================================
-             * AUTHENTICATED MODE: PROFILE & SECURITY SETTINGS
-             * ================================================================= */
             <div className="flex-1 flex flex-col">
-              {/* Settings Nav Tabs */}
-              <div className="flex border-b border-charcoal/10 dark:border-white/5 mb-5 shrink-0 overflow-x-auto">
+              <div className="flex border-b border-[#2B2E31] mb-5 shrink-0 overflow-x-auto">
                 <button
-                  onClick={() => { setActiveSettingsTab('profile'); setErrorMsg(null); setSuccessMsg(null); }}
-                  className={`pb-2.5 px-3.5 text-xs font-sans font-bold border-b-2 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                    activeSettingsTab === 'profile' ? 'border-warmAmber text-warmAmber' : 'border-transparent text-charcoalMuted dark:text-gray-400'
+                  onClick={() => {
+                    setActiveSettingsTab('profile');
+                    setErrorMsg(null);
+                    setSuccessMsg(null);
+                  }}
+                  className={`pb-2.5 px-3.5 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                    activeSettingsTab === 'profile' ? 'border-[#C5A46D] text-[#C5A46D]' : 'border-transparent text-[#A3A3A3]'
                   }`}
                 >
                   <User className="w-3.5 h-3.5" /> Details
                 </button>
                 <button
-                  onClick={() => { setActiveSettingsTab('password'); setErrorMsg(null); setSuccessMsg(null); }}
-                  className={`pb-2.5 px-3.5 text-xs font-sans font-bold border-b-2 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                    activeSettingsTab === 'password' ? 'border-warmAmber text-warmAmber' : 'border-transparent text-charcoalMuted dark:text-gray-400'
+                  onClick={() => {
+                    setActiveSettingsTab('password');
+                    setErrorMsg(null);
+                    setSuccessMsg(null);
+                  }}
+                  className={`pb-2.5 px-3.5 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                    activeSettingsTab === 'password' ? 'border-[#C5A46D] text-[#C5A46D]' : 'border-transparent text-[#A3A3A3]'
                   }`}
                 >
                   <Key className="w-3.5 h-3.5" /> Security
                 </button>
                 <button
-                  onClick={() => { setActiveSettingsTab('logs'); setErrorMsg(null); setSuccessMsg(null); loadLogs(); }}
-                  className={`pb-2.5 px-3.5 text-xs font-sans font-bold border-b-2 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                    activeSettingsTab === 'logs' ? 'border-warmAmber text-warmAmber' : 'border-transparent text-charcoalMuted dark:text-gray-400'
+                  onClick={() => {
+                    setActiveSettingsTab('logs');
+                    setErrorMsg(null);
+                    setSuccessMsg(null);
+                    loadLogs();
+                  }}
+                  className={`pb-2.5 px-3.5 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                    activeSettingsTab === 'logs' ? 'border-[#C5A46D] text-[#C5A46D]' : 'border-transparent text-[#A3A3A3]'
                   }`}
                 >
                   <List className="w-3.5 h-3.5" /> Audit Log
@@ -483,35 +474,35 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
               {activeSettingsTab === 'profile' && (
                 <form onSubmit={handleUpdateProfile} className="space-y-4 flex-1 flex flex-col justify-between">
                   <div className="space-y-4">
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-sans font-bold uppercase text-charcoalMuted dark:text-gray-400">Name</label>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-semibold uppercase text-[#A3A3A3]">Name</label>
                       <input
                         type="text"
                         required
                         value={newName}
                         onChange={(e) => setNewName(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-charcoal/15 dark:border-white/10 bg-transparent text-sm focus:border-warmAmber focus:ring-0 outline-none"
+                        className="w-full px-3.5 py-2 border border-[#2B2E31] focus:border-[#C5A46D] bg-[#101112] text-xs outline-none"
                       />
                     </div>
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-sans font-bold uppercase text-charcoalMuted dark:text-gray-400">Note ID</label>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-semibold uppercase text-[#A3A3A3]">Note ID</label>
                       <input
                         type="text"
                         required
                         value={newNoteId}
                         onChange={(e) => setNewNoteId(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-charcoal/15 dark:border-white/10 bg-transparent text-sm focus:border-warmAmber focus:ring-0 outline-none"
+                        className="w-full px-3.5 py-2 border border-[#2B2E31] focus:border-[#C5A46D] bg-[#101112] text-xs outline-none"
                       />
                     </div>
-                    <div className="text-[10px] text-charcoalMuted dark:text-gray-400 flex items-center gap-2">
-                      <Calendar className="w-3.5 h-3.5" /> Member Since:{' '}
+                    <div className="text-[11px] font-mono text-[#A3A3A3] flex items-center gap-2">
+                      <Calendar className="w-3.5 h-3.5 text-[#C5A46D]" /> Member Since:{' '}
                       {new Date(currentUser.createdAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}
                     </div>
                   </div>
                   <button
                     type="submit"
                     disabled={loading || (newName === currentUser.name && newNoteId === currentUser.noteId)}
-                    className="w-full bg-charcoal hover:bg-charcoal/90 text-white dark:bg-white dark:text-neutral-900 hover:dark:bg-white/90 py-3 rounded-xl text-xs font-sans font-bold transition-all disabled:opacity-50 cursor-pointer"
+                    className="w-full bg-[#C5A46D] hover:bg-[#D4B684] text-[#101112] py-2.5 text-xs font-semibold uppercase tracking-wider disabled:opacity-40 cursor-pointer"
                   >
                     {loading ? 'Saving...' : 'Update Profile'}
                   </button>
@@ -521,57 +512,57 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
               {activeSettingsTab === 'password' && (
                 <form onSubmit={handleChangePassword} className="space-y-4 flex-1 flex flex-col justify-between">
                   <div className="space-y-4">
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-sans font-bold uppercase text-charcoalMuted dark:text-gray-400">Current Password</label>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-semibold uppercase text-[#A3A3A3]">Current Password</label>
                       <input
                         type="password"
                         required
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-charcoal/15 dark:border-white/10 bg-transparent text-sm focus:border-warmAmber focus:ring-0 outline-none"
+                        className="w-full px-3.5 py-2 border border-[#2B2E31] focus:border-[#C5A46D] bg-[#101112] text-xs outline-none"
                       />
                     </div>
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-sans font-bold uppercase text-charcoalMuted dark:text-gray-400">New Password (Min 12 Chars)</label>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-semibold uppercase text-[#A3A3A3]">New Password</label>
                       <input
                         type="password"
                         required
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="Ensure complexity rules are met"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-charcoal/15 dark:border-white/10 bg-transparent text-sm focus:border-warmAmber focus:ring-0 outline-none"
+                        placeholder="Minimum 12 characters"
+                        className="w-full px-3.5 py-2 border border-[#2B2E31] focus:border-[#C5A46D] bg-[#101112] text-xs outline-none"
                       />
                     </div>
                   </div>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-charcoal hover:bg-charcoal/90 text-white dark:bg-white dark:text-neutral-900 hover:dark:bg-white/90 py-3 rounded-xl text-xs font-sans font-bold transition-all cursor-pointer"
+                    className="w-full bg-[#C5A46D] hover:bg-[#D4B684] text-[#101112] py-2.5 text-xs font-semibold uppercase tracking-wider cursor-pointer"
                   >
-                    {loading ? 'Changing Password...' : 'Update Password & Logout Other Devices'}
+                    {loading ? 'Updating...' : 'Update Password'}
                   </button>
                 </form>
               )}
 
               {activeSettingsTab === 'logs' && (
                 <div className="flex-1 flex flex-col min-h-0">
-                  <h4 className="text-[10px] font-sans font-bold uppercase text-charcoalMuted dark:text-gray-400 mb-2 shrink-0">Account Activity Log</h4>
-                  <div className="flex-1 overflow-y-auto space-y-2 border border-charcoal/15 dark:border-white/5 rounded-xl p-3 bg-charcoal/[0.02] dark:bg-white/[0.01]">
+                  <h4 className="text-[10px] font-semibold uppercase text-[#A3A3A3] mb-2 shrink-0">Activity Log</h4>
+                  <div className="flex-1 overflow-y-auto space-y-2 border border-[#2B2E31] p-3 bg-[#101112]">
                     {auditLogs.length === 0 ? (
-                      <p className="text-xs text-charcoalMuted dark:text-gray-500 text-center py-6">No historical logs found.</p>
+                      <p className="text-xs text-[#6E7175] text-center py-6">No historical logs found.</p>
                     ) : (
                       auditLogs.map((log) => (
-                        <div key={log.id} className="text-[10px] border-b border-charcoal/5 dark:border-white/5 pb-1.5 last:border-b-0 last:pb-0 flex justify-between items-start gap-4">
+                        <div key={log.id} className="text-[11px] border-b border-[#2B2E31] pb-1.5 last:border-b-0 flex justify-between items-start gap-4">
                           <div>
-                            <span className="font-bold text-charcoal dark:text-white mr-1.5">{log.eventType}</span>
+                            <span className="font-mono font-semibold text-[#C5A46D] mr-1.5">{log.eventType}</span>
                             {log.metadata?.fields_changed && (
-                              <span className="text-[9px] text-charcoalMuted dark:text-gray-500">
+                              <span className="text-[10px] text-[#A3A3A3]">
                                 ({log.metadata.fields_changed.join(', ')})
                               </span>
                             )}
                           </div>
-                          <span className="text-[9px] text-charcoalMuted dark:text-gray-500 whitespace-nowrap">
+                          <span className="text-[10px] font-mono text-[#6E7175] whitespace-nowrap">
                             {new Date(log.createdAt).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}
                           </span>
                         </div>
@@ -583,7 +574,7 @@ export const AccountModals: React.FC<AccountModalsProps> = ({
             </div>
           )}
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 };

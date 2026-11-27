@@ -7,14 +7,23 @@ interface DrawingCanvasProps {
   onClose: () => void;
 }
 
+const INK_SWATCHES = [
+  { hex: '#E8E5DE', name: 'Bone White' },
+  { hex: '#C5A46D', name: 'Muted Gold' },
+  { hex: '#D4B684', name: 'Light Gold' },
+  { hex: '#A3A3A3', name: 'Silver Gray' },
+  { hex: '#8C734B', name: 'Deep Gold' },
+  { hex: '#101112', name: 'Eraser', isEraser: true },
+];
+
 export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   initialDrawing,
   onSave,
   onClose,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [color, setColor] = useState('#1A1A1A'); // Charcoal default
-  const [brushSize, setBrushSize] = useState(4);
+  const [color, setColor] = useState('#E8E5DE');
+  const [brushSize, setBrushSize] = useState(3);
   const [isDrawing, setIsDrawing] = useState(false);
   const contextRef = useRef<CanvasRenderingContext2D | null>(null);
 
@@ -32,13 +41,13 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
     if (!context) return;
 
     context.scale(2, 2);
-    context.lineCap = 'round';
-    context.lineJoin = 'round';
+    context.lineCap = 'square';
+    context.lineJoin = 'miter';
     context.strokeStyle = color;
     context.lineWidth = brushSize;
     contextRef.current = context;
 
-    context.fillStyle = '#FFFDF9';
+    context.fillStyle = '#101112';
     context.fillRect(0, 0, rect.width, rect.height);
 
     if (initialDrawing) {
@@ -112,7 +121,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
     if (!canvas || !contextRef.current) return;
 
     const rect = canvas.getBoundingClientRect();
-    contextRef.current.fillStyle = '#FFFDF9';
+    contextRef.current.fillStyle = '#101112';
     contextRef.current.fillRect(0, 0, rect.width, rect.height);
   };
 
@@ -134,51 +143,43 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/40 backdrop-blur-sm p-4 transition-all duration-200">
-      <div className="bg-creamCard dark:bg-charcoalDarkCard w-full max-w-3xl rounded-3xl shadow-2xl border border-charcoal/10 dark:border-white/10 overflow-hidden flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#101112]/85 p-4">
+      <div className="bg-[#1C1E20] w-full max-w-3xl border border-[#2B2E31] overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="px-6 py-4 flex items-center justify-between border-b border-charcoal/10 dark:border-white/10 bg-warmBg dark:bg-charcoalDarkBg">
-          <div className="flex items-center gap-2">
-            <div className="w-2.5 h-2.5 rounded-full bg-warmAmber" />
-            <h3 className="font-serif text-lg font-bold text-charcoal">
-              Canvas Drawing
+        <div className="px-6 py-3.5 flex items-center justify-between border-b border-[#2B2E31] bg-[#151618]">
+          <div className="flex items-center gap-2.5">
+            <div className="w-2 h-2 bg-[#C5A46D]" />
+            <h3 className="text-sm font-semibold tracking-tight text-[#E8E5DE] uppercase">
+              Sketch Canvas
             </h3>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-full hover:bg-charcoal/5 dark:hover:bg-white/5 transition-all text-charcoalMuted dark:text-gray-400"
+            className="p-1.5 border border-transparent hover:border-[#2B2E31] hover:bg-[#1C1E20] text-[#A3A3A3] hover:text-[#E8E5DE] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Toolbar */}
-        <div className="p-4 flex flex-wrap gap-4 items-center justify-between bg-warmBg/50 dark:bg-charcoalDarkBg/30 border-b border-charcoal/10 dark:border-white/10">
+        <div className="px-6 py-3 flex flex-wrap gap-4 items-center justify-between bg-[#1C1E20] border-b border-[#2B2E31]">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-sans text-charcoalMuted dark:text-gray-400 mr-1">Colors:</span>
-            {[
-              { hex: '#1A1A1A', name: 'Charcoal' },
-              { hex: '#F4A261', name: 'Amber' },
-              { hex: '#E76F51', name: 'Terracotta' },
-              { hex: '#457B9D', name: 'Blue' },
-              { hex: '#2A9D8F', name: 'Green' },
-              { hex: '#E63946', name: 'Red' },
-              { hex: '#FFFDF9', name: 'Eraser', isEraser: true },
-            ].map((c) => (
+            <span className="text-[11px] font-medium uppercase tracking-wider text-[#A3A3A3] mr-1">Ink:</span>
+            {INK_SWATCHES.map((c) => (
               <button
                 key={c.name}
                 onClick={() => setColor(c.hex)}
                 title={c.name}
-                className={`w-6 h-6 rounded-full border transition-all duration-150 relative ${
+                className={`w-6 h-6 border transition-colors relative cursor-pointer ${
                   color === c.hex
-                    ? 'scale-125 border-charcoal shadow-sm'
-                    : 'border-charcoal/20 dark:border-white/20 hover:scale-110'
+                    ? 'border-[#C5A46D] ring-1 ring-[#C5A46D]'
+                    : 'border-[#3A3E42] hover:border-[#A3A3A3]'
                 }`}
-                style={{ backgroundColor: c.isEraser ? undefined : c.hex }}
+                style={{ backgroundColor: c.isEraser ? '#101112' : c.hex }}
               >
                 {c.isEraser && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-creamCard dark:bg-[#1E1E1E] rounded-full">
-                    <Eraser className="w-3.5 h-3.5 text-charcoal" />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <Eraser className="w-3.5 h-3.5 text-[#E8E5DE]" />
                   </div>
                 )}
               </button>
@@ -186,31 +187,29 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-xs font-sans text-charcoalMuted dark:text-gray-400">Size:</span>
+            <span className="text-[11px] font-medium uppercase tracking-wider text-[#A3A3A3]">Stroke:</span>
             <input
               type="range"
               min="1"
               max="20"
               value={brushSize}
-              onChange={(e) => setBrushSize(parseInt(e.target.value))}
-              className="w-24 accent-warmAmber cursor-pointer h-1 bg-gray-200 rounded-lg appearance-none dark:bg-gray-700"
+              onChange={(e) => setBrushSize(parseInt(e.target.value, 10))}
+              className="w-24 accent-[#C5A46D] cursor-pointer h-1 bg-[#2B2E31]"
             />
-            <span className="text-xs font-mono text-charcoal w-4 text-right">{brushSize}px</span>
+            <span className="text-xs font-mono text-[#E8E5DE] w-8 text-right">{brushSize}px</span>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={clearCanvas}
-              title="Clear Canvas"
-              className="p-2 rounded-lg text-charcoalMuted dark:text-gray-400 hover:bg-charcoal/5 dark:hover:bg-white/5 transition-all active:scale-95"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            onClick={clearCanvas}
+            title="Clear Canvas"
+            className="px-3 py-1.5 border border-[#2B2E31] text-xs font-medium text-[#A3A3A3] hover:text-[#E8E5DE] hover:border-[#C5A46D] flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" /> Clear
+          </button>
         </div>
 
         {/* Canvas Area */}
-        <div className="flex-1 bg-warmBg dark:bg-charcoalDarkBg p-6 flex justify-center items-center overflow-auto min-h-[350px]">
+        <div className="flex-1 bg-[#151618] p-6 flex justify-center items-center overflow-auto min-h-[350px]">
           <canvas
             ref={canvasRef}
             onMouseDown={startDrawing}
@@ -220,24 +219,24 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
             onTouchStart={startDrawing}
             onTouchMove={draw}
             onTouchEnd={stopDrawing}
-            className="drawing-canvas shadow-lg rounded-2xl cursor-crosshair border border-charcoal/10 dark:border-white/10 w-full h-[400px] max-w-full touch-none"
+            className="drawing-canvas cursor-crosshair border border-[#2B2E31] w-full h-[400px] max-w-full touch-none"
           />
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 flex items-center justify-end gap-3 bg-warmBg dark:bg-charcoalDarkBg border-t border-charcoal/10 dark:border-white/10">
+        <div className="px-6 py-3.5 flex items-center justify-end gap-2 bg-[#151618] border-t border-[#2B2E31]">
           <button
             onClick={onClose}
-            className="px-5 py-2.5 rounded-full text-sm font-sans font-semibold text-charcoalMuted dark:text-gray-400 hover:bg-charcoal/5 dark:hover:bg-white/5 transition-all"
+            className="px-4 py-2 border border-[#2B2E31] text-xs font-medium text-[#A3A3A3] hover:text-[#E8E5DE] hover:bg-[#1C1E20] transition-colors cursor-pointer"
           >
             Cancel
           </button>
           <button
             onClick={handleSave}
-            className="px-5 py-2.5 rounded-full text-sm font-sans font-semibold bg-charcoal dark:bg-warmBg text-white dark:text-charcoal hover:bg-charcoal/90 dark:hover:bg-white/90 shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-2"
+            className="px-5 py-2 text-xs font-semibold uppercase tracking-wider bg-[#C5A46D] text-[#101112] hover:bg-[#D4B684] transition-colors flex items-center gap-1.5 cursor-pointer"
           >
-            <Check className="w-4 h-4" />
-            Apply Drawing
+            <Check className="w-3.5 h-3.5" />
+            Insert Drawing
           </button>
         </div>
       </div>

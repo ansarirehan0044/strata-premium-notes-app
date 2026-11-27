@@ -8,11 +8,7 @@ interface DeveloperDashboardProps {
   darkMode: boolean;
 }
 
-export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({
-  currentUser,
-  onSignOut,
-  darkMode,
-}) => {
+export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({ currentUser, onSignOut }) => {
   const [pendings, setPendings] = useState<UserProfile[]>([]);
   const [feedback, setFeedback] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -24,7 +20,7 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({
     try {
       const [pendingData, feedbackData] = await Promise.all([
         accountApi.getPendingSignups(),
-        accountApi.getFeedbackList()
+        accountApi.getFeedbackList(),
       ]);
       setPendings(pendingData);
       setFeedback(feedbackData);
@@ -43,11 +39,12 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({
     try {
       setLoading(true);
       await accountApi.approveSignup(userId);
-      setMsg({ type: 'success', text: `Successfully approved account for "${userName}".` });
+      setMsg({ type: 'success', text: `Approved account for "${userName}".` });
       const data = await accountApi.getPendingSignups();
       setPendings(data);
     } catch (e: any) {
       setMsg({ type: 'error', text: e.message || 'Failed to approve signup.' });
+    } finally {
       setLoading(false);
     }
   };
@@ -61,102 +58,94 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({
       setPendings(data);
     } catch (e: any) {
       setMsg({ type: 'error', text: e.message || 'Failed to reject signup.' });
+    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className={`min-h-screen w-full font-sans transition-colors duration-300 flex flex-col ${
-      darkMode ? 'bg-[#121212] text-zinc-100 dark' : 'bg-gray-50 text-gray-900'
-    }`}>
-      {/* Navigation Header */}
-      <header className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-[#2a2a2a] shrink-0 bg-white dark:bg-[#1c1c1c] shadow-sm">
+    <div className="min-h-screen w-full bg-[#101112] text-[#E8E5DE] flex flex-col">
+      <header className="flex items-center justify-between px-6 py-4 border-b border-[#2B2E31] shrink-0 bg-[#151618]">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-rose-500/10 text-rose-500">
-            <Users className="w-5 h-5" />
+          <div className="p-2 border border-[#C5A46D] bg-[#101112] text-[#C5A46D]">
+            <Users className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-lg font-bold tracking-tight text-rose-500">MTLB Developer Console</h1>
-            <p className="text-xs text-gray-500 dark:text-zinc-400">Logged in as {currentUser.name} ({currentUser.noteId})</p>
+            <h1 className="text-sm font-semibold uppercase tracking-wider text-[#E8E5DE]">Developer Console</h1>
+            <p className="text-xs text-[#A3A3A3]">
+              Signed in as {currentUser.name} ({currentUser.noteId})
+            </p>
           </div>
         </div>
         <button
           onClick={onSignOut}
-          className="flex items-center gap-1.5 px-4 py-2 border border-rose-500/20 hover:bg-rose-500/10 text-rose-500 rounded-xl text-xs font-sans font-bold transition-all cursor-pointer"
+          className="flex items-center gap-1.5 px-4 py-2 border border-[#2B2E31] hover:border-[#C5A46D] text-[#E8E5DE] text-xs font-medium cursor-pointer"
         >
-          <LogOut className="w-3.5 h-3.5" /> Sign Out
+          <LogOut className="w-3.5 h-3.5 text-[#C5A46D]" /> Sign Out
         </button>
       </header>
 
-      {/* Main Admin Console */}
-      <main className="flex-1 p-6 md:p-10 max-w-6xl w-full mx-auto space-y-8 overflow-y-auto">
-        {/* Banner Alert Messages */}
+      <main className="flex-1 p-6 md:p-10 max-w-6xl w-full mx-auto space-y-6 overflow-y-auto">
         {msg && (
-          <div className={`p-4 rounded-2xl text-xs font-sans shadow-sm flex items-center justify-between transition-all ${
-            msg.type === 'success' 
-              ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-              : 'bg-rose-500/10 border border-rose-500/20 text-rose-500'
-          }`}>
-            <div className="flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4" />
+          <div className="p-4 border border-[#C5A46D] bg-[#1C1E20] text-xs flex items-center justify-between">
+            <div className="flex items-center gap-2 text-[#E8E5DE]">
+              <ShieldAlert className="w-4 h-4 text-[#C5A46D]" />
               <span>{msg.text}</span>
             </div>
-            <button onClick={() => setMsg(null)} className="font-bold text-xs hover:underline cursor-pointer">Dismiss</button>
+            <button onClick={() => setMsg(null)} className="font-semibold text-[#C5A46D] hover:underline cursor-pointer">
+              Dismiss
+            </button>
           </div>
         )}
 
-        {/* Dashboard Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          
-          {/* Card 1: Pending Signups */}
-          <div className="bg-white dark:bg-[#1c1c1c] border border-gray-200 dark:border-[#2a2a2a] rounded-3xl p-6 shadow-sm flex flex-col min-h-[450px]">
-            <div className="flex justify-between items-center mb-6 shrink-0">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-[#1C1E20] border border-[#2B2E31] p-6 flex flex-col min-h-[420px]">
+            <div className="flex justify-between items-center mb-5 pb-3 border-b border-[#2B2E31] shrink-0">
               <div>
-                <h2 className="text-base font-bold text-gray-800 dark:text-zinc-100">
-                  Pending Signups ({pendings.length})
-                </h2>
-                <p className="text-xs text-gray-400">Approve or reject local registrations before they can access MTLB.</p>
+                <h2 className="text-sm font-semibold text-[#E8E5DE]">Pending Signups ({pendings.length})</h2>
+                <p className="text-xs text-[#A3A3A3]">Approve or reject local workspace registrations.</p>
               </div>
-              <button 
+              <button
                 onClick={loadData}
                 disabled={loading}
-                className="p-2 border border-gray-200 dark:border-[#2a2a2a] hover:bg-gray-50 dark:hover:bg-white/5 rounded-xl transition-all cursor-pointer disabled:opacity-50"
+                className="p-2 border border-[#2B2E31] hover:border-[#C5A46D] cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw className={`w-4 h-4 text-gray-500 dark:text-zinc-400 ${loading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-4 h-4 text-[#C5A46D] ${loading ? 'animate-spin' : ''}`} />
               </button>
             </div>
 
-            {/* List */}
-            <div className="flex-1 overflow-y-auto space-y-3.5 pr-1">
+            <div className="flex-1 overflow-y-auto space-y-3 pr-1">
               {loading && pendings.length === 0 ? (
-                <div className="text-sm text-gray-500 dark:text-zinc-500 text-center py-20 animate-pulse">Loading signups...</div>
+                <div className="text-xs text-[#A3A3A3] text-center py-20">Loading signups...</div>
               ) : pendings.length === 0 ? (
-                <div className="text-sm text-gray-400 dark:text-zinc-500 text-center py-20 bg-gray-50/50 dark:bg-black/10 rounded-2xl border border-dashed border-gray-200 dark:border-[#2a2a2a]">
-                  No pending registrations requiring approval.
+                <div className="text-xs text-[#6E7175] text-center py-20 bg-[#101112] border border-dashed border-[#2B2E31]">
+                  No pending registrations.
                 </div>
               ) : (
                 pendings.map((user) => (
-                  <div 
-                    key={user.id} 
-                    className="border border-gray-200 dark:border-[#2a2a2a] rounded-2xl p-4 bg-gray-50/50 dark:bg-black/10 flex flex-col sm:flex-row justify-between sm:items-center gap-4 transition-all hover:border-gray-300 dark:hover:border-zinc-700"
+                  <div
+                    key={user.id}
+                    className="border border-[#2B2E31] p-4 bg-[#101112] flex flex-col sm:flex-row justify-between sm:items-center gap-4"
                   >
                     <div>
-                      <div className="font-bold text-sm text-gray-800 dark:text-zinc-200">{user.name}</div>
-                      <div className="text-xs font-mono text-rose-500 mt-0.5">Note ID: {user.noteId}</div>
-                      <div className="text-[10px] text-gray-400 mt-1">Requested: {new Date(user.createdAt).toLocaleString()}</div>
+                      <div className="font-semibold text-sm text-[#E8E5DE]">{user.name}</div>
+                      <div className="text-xs font-mono text-[#C5A46D] mt-0.5">Note ID: {user.noteId}</div>
+                      <div className="text-[10px] font-mono text-[#6E7175] mt-1">
+                        Requested: {new Date(user.createdAt).toLocaleString()}
+                      </div>
                     </div>
-                    <div className="flex gap-2.5 shrink-0">
+                    <div className="flex gap-2 shrink-0">
                       <button
                         onClick={() => handleApprove(user.id, user.name)}
                         disabled={loading}
-                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 shadow-sm disabled:opacity-50"
+                        className="px-3.5 py-1.5 bg-[#C5A46D] hover:bg-[#D4B684] text-[#101112] text-xs font-semibold cursor-pointer flex items-center gap-1 disabled:opacity-50"
                       >
                         <Check className="w-3.5 h-3.5" /> Approve
                       </button>
                       <button
                         onClick={() => handleReject(user.id, user.name)}
                         disabled={loading}
-                        className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 shadow-sm disabled:opacity-50"
+                        className="px-3.5 py-1.5 border border-[#2B2E31] hover:border-[#C5A46D] text-[#A3A3A3] hover:text-[#E8E5DE] text-xs font-medium cursor-pointer flex items-center gap-1 disabled:opacity-50"
                       >
                         <X className="w-3.5 h-3.5" /> Reject
                       </button>
@@ -167,64 +156,57 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({
             </div>
           </div>
 
-          {/* Card 2: Guest Trial Feedback */}
-          <div className="bg-white dark:bg-[#1c1c1c] border border-gray-200 dark:border-[#2a2a2a] rounded-3xl p-6 shadow-sm flex flex-col min-h-[450px]">
-            <div className="flex justify-between items-center mb-6 shrink-0">
+          <div className="bg-[#1C1E20] border border-[#2B2E31] p-6 flex flex-col min-h-[420px]">
+            <div className="flex justify-between items-center mb-5 pb-3 border-b border-[#2B2E31] shrink-0">
               <div>
-                <h2 className="text-base font-bold text-gray-800 dark:text-zinc-100 flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-amber-500" /> Guest Trial Feedback ({feedback.length})
+                <h2 className="text-sm font-semibold text-[#E8E5DE] flex items-center gap-2">
+                  <MessageSquare className="w-4 h-4 text-[#C5A46D]" /> Feedback ({feedback.length})
                 </h2>
-                <p className="text-xs text-gray-400">Feedback from users completing guest sessions.</p>
+                <p className="text-xs text-[#A3A3A3]">User feedback submissions.</p>
               </div>
-              <button 
+              <button
                 onClick={loadData}
                 disabled={loading}
-                className="p-2 border border-gray-200 dark:border-[#2a2a2a] hover:bg-gray-50 dark:hover:bg-white/5 rounded-xl transition-all cursor-pointer disabled:opacity-50"
+                className="p-2 border border-[#2B2E31] hover:border-[#C5A46D] cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw className={`w-4 h-4 text-gray-500 dark:text-zinc-400 ${loading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-4 h-4 text-[#C5A46D] ${loading ? 'animate-spin' : ''}`} />
               </button>
             </div>
 
-            {/* List */}
-            <div className="flex-1 overflow-y-auto space-y-3.5 pr-1">
+            <div className="flex-1 overflow-y-auto space-y-3 pr-1">
               {loading && feedback.length === 0 ? (
-                <div className="text-sm text-gray-500 dark:text-zinc-500 text-center py-20 animate-pulse">Loading feedback...</div>
+                <div className="text-xs text-[#A3A3A3] text-center py-20">Loading feedback...</div>
               ) : feedback.length === 0 ? (
-                <div className="text-sm text-gray-400 dark:text-zinc-500 text-center py-20 bg-gray-50/50 dark:bg-black/10 rounded-2xl border border-dashed border-gray-200 dark:border-[#2a2a2a]">
-                  No trial feedback received yet.
+                <div className="text-xs text-[#6E7175] text-center py-20 bg-[#101112] border border-dashed border-[#2B2E31]">
+                  No feedback received yet.
                 </div>
               ) : (
                 feedback.map((fb) => (
-                  <div 
-                    key={fb.id} 
-                    className="border border-gray-200 dark:border-[#2a2a2a] rounded-2xl p-4 bg-gray-50/50 dark:bg-black/10 flex flex-col gap-2.5 transition-all hover:border-gray-300 dark:hover:border-zinc-700"
-                  >
+                  <div key={fb.id} className="border border-[#2B2E31] p-4 bg-[#101112] flex flex-col gap-2.5">
                     <div className="flex justify-between items-start">
                       <div>
-                        <div className="font-bold text-sm text-gray-800 dark:text-zinc-200">{fb.userName}</div>
-                        <div className="text-[10px] text-gray-400 font-mono mt-0.5">Note ID: {fb.userNoteId}</div>
+                        <div className="font-semibold text-sm text-[#E8E5DE]">{fb.userName}</div>
+                        <div className="text-[10px] font-mono text-[#6E7175] mt-0.5">Note ID: {fb.userNoteId}</div>
                       </div>
                       <div className="flex gap-0.5">
                         {[1, 2, 3, 4, 5].map((starVal) => (
-                          <Star 
+                          <Star
                             key={starVal}
                             className={`w-3.5 h-3.5 ${
-                              starVal <= fb.rating ? 'fill-amber-400 text-amber-400' : 'text-gray-300 dark:text-zinc-600'
+                              starVal <= fb.rating ? 'fill-[#C5A46D] text-[#C5A46D]' : 'text-[#3A3E42]'
                             }`}
                           />
                         ))}
                       </div>
                     </div>
-                    
+
                     {fb.comment && (
-                      <p className="text-xs text-gray-600 dark:text-zinc-300 bg-white dark:bg-[#252525] p-3 rounded-xl border border-gray-100 dark:border-[#333]">
-                        {fb.comment}
-                      </p>
+                      <p className="text-xs text-[#E8E5DE] bg-[#1C1E20] p-3 border border-[#2B2E31]">{fb.comment}</p>
                     )}
-                    
-                    <div className="flex justify-between items-center text-[9px] text-gray-400">
-                      <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold uppercase">
-                        {fb.tag || 'guest_trial'}
+
+                    <div className="flex justify-between items-center text-[10px] font-mono text-[#6E7175]">
+                      <span className="px-2 py-0.5 border border-[#C5A46D]/40 bg-[#C5A46D]/10 text-[#C5A46D] uppercase">
+                        {fb.tag || 'feedback'}
                       </span>
                       <span>{new Date(fb.createdAt).toLocaleString()}</span>
                     </div>
@@ -233,7 +215,6 @@ export const DeveloperDashboard: React.FC<DeveloperDashboardProps> = ({
               )}
             </div>
           </div>
-
         </div>
       </main>
     </div>

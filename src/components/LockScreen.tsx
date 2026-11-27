@@ -22,23 +22,19 @@ export const LockScreen: React.FC<LockScreenProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleKeyPress = (num: string) => {
-    if (passcode.length < 4) {
+    if (passcode.length < 4 && !isSuccess) {
       setError(false);
       const newPasscode = passcode + num;
       setPasscode(newPasscode);
-      if (inputRef.current) {
-        inputRef.current.focus();
-      }
+      inputRef.current?.focus();
     }
   };
 
   const handleDelete = () => {
-    if (passcode.length > 0) {
+    if (passcode.length > 0 && !isSuccess) {
       setError(false);
       setPasscode(passcode.slice(0, -1));
-      if (inputRef.current) {
-        inputRef.current.focus();
-      }
+      inputRef.current?.focus();
     }
   };
 
@@ -49,42 +45,36 @@ export const LockScreen: React.FC<LockScreenProps> = ({
           setIsSuccess(true);
           setTimeout(() => {
             if (onUnlock) onUnlock();
-          }, 300);
+          }, 220);
         } else {
           setError(true);
           setTimeout(() => {
             setPasscode('');
-            if (inputRef.current) {
-              inputRef.current.focus();
-            }
-          }, 500);
+            inputRef.current?.focus();
+          }, 450);
         }
       } else if (mode === 'setup') {
         setIsSuccess(true);
         setTimeout(() => {
           if (onSetPasscode) onSetPasscode(passcode);
-        }, 300);
+        }, 220);
       }
     }
   }, [passcode, correctPasscode, mode, onUnlock, onSetPasscode]);
 
   useEffect(() => {
-    // Focus the hidden input on mount
     inputRef.current?.focus();
-    
-    // Blur any focused element (like search inputs or text editor) on mount
+
     if (document.activeElement instanceof HTMLElement && document.activeElement !== inputRef.current) {
       document.activeElement.blur();
     }
-    
-    // Re-focus the input if user clicks anywhere on the lock screen
+
     const handleGlobalClick = () => {
       inputRef.current?.focus();
     };
-    
+
     document.addEventListener('click', handleGlobalClick);
-    
-    // Listen for Escape key
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
@@ -99,9 +89,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#1A1A1A] flex flex-col items-center justify-center p-6 text-white select-none transition-all duration-300">
-      
-      {/* Hidden input field to capture native keyboard inputs on desktop & mobile */}
+    <div className="fixed inset-0 z-50 bg-[#101112]/95 flex flex-col items-center justify-center p-6 text-[#E8E5DE] select-none">
       <input
         ref={inputRef}
         type="text"
@@ -121,88 +109,95 @@ export const LockScreen: React.FC<LockScreenProps> = ({
         autoFocus
       />
 
-      {/* Top Close Button */}
-      <button 
-        onClick={onClose}
-        className="absolute top-6 right-6 px-4 py-2 rounded-full border border-white/10 text-sm font-sans font-medium hover:bg-white/5 active:scale-95 transition-all text-gray-400 hover:text-white"
-      >
-        Cancel
-      </button>
+      <div className="w-full max-w-sm bg-[#1C1E20] border border-[#2B2E31] p-8 relative">
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 px-3 py-1.5 border border-[#2B2E31] text-xs font-medium text-[#A3A3A3] hover:text-[#E8E5DE] hover:border-[#C5A46D] transition-colors cursor-pointer uppercase tracking-wider"
+        >
+          Cancel
+        </button>
 
-      {/* Lock Icon & Title */}
-      <div className="flex flex-col items-center mb-10 text-center">
-        <div className={`w-16 h-16 rounded-full bg-warmAmber/10 flex items-center justify-center mb-4 transition-all duration-300 ${isSuccess ? 'scale-110 bg-emerald-500/10' : ''}`}>
-          {isSuccess ? (
-            <Unlock className="w-8 h-8 text-emerald-400" />
-          ) : (
-            <Lock className="w-8 h-8 text-warmAmber animate-pulse" />
-          )}
+        {/* Lock Header */}
+        <div className="flex flex-col items-center mb-8 text-center pt-4">
+          <div className={`w-12 h-12 border flex items-center justify-center mb-4 transition-colors ${
+            isSuccess
+              ? 'border-[#C5A46D] bg-[#C5A46D]/15 text-[#C5A46D]'
+              : error
+                ? 'border-[#E8E5DE] bg-[#101112] text-[#E8E5DE]'
+                : 'border-[#2B2E31] bg-[#101112] text-[#C5A46D]'
+          }`}>
+            {isSuccess ? <Unlock className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
+          </div>
+          <h2 className="text-lg font-semibold tracking-tight text-[#E8E5DE] mb-1">
+            {mode === 'setup' ? 'Set Document Passcode' : 'Protected Document'}
+          </h2>
+          <p className="text-xs text-[#A3A3A3]">
+            {mode === 'setup'
+              ? 'Enter a 4-digit code to lock this document'
+              : error
+                ? 'Incorrect passcode. Please try again.'
+                : 'Enter your 4-digit passcode to unlock'}
+          </p>
         </div>
-        <h2 className="text-2xl font-serif font-bold text-warmAmber mb-2">
-          {mode === 'setup' ? 'Set Note Passcode' : 'Unlock Note'}
-        </h2>
-        <p className="text-sm font-sans text-gray-400">
-          {mode === 'setup' 
-            ? 'Choose a 4-digit code to protect this note' 
-            : error 
-              ? 'Incorrect passcode. Try again.' 
-              : 'Enter your 4-digit passcode to unlock'}
-        </p>
-      </div>
 
-      {/* Dot Indicators */}
-      <div className={`flex gap-6 mb-12 items-center justify-center ${error ? 'animate-shake' : ''}`}>
-        {[0, 1, 2, 3].map((index) => (
-          <div
-            key={index}
-            className={`w-4 h-4 rounded-full border-2 transition-all duration-150 ${
-              index < passcode.length
-                ? isSuccess
-                  ? 'bg-emerald-400 border-emerald-400 scale-125'
-                  : 'bg-warmAmber border-warmAmber scale-125'
-                : 'border-white/20 bg-transparent'
-            }`}
-          />
-        ))}
-      </div>
+        {/* Square Pin Indicators */}
+        <div className={`flex gap-4 mb-8 items-center justify-center ${error ? 'animate-shake' : ''}`}>
+          {[0, 1, 2, 3].map((index) => (
+            <div
+              key={index}
+              className={`w-4 h-4 border transition-colors ${
+                index < passcode.length
+                  ? 'bg-[#C5A46D] border-[#C5A46D]'
+                  : error
+                    ? 'border-[#E8E5DE]/60 bg-[#101112]'
+                    : 'border-[#3A3E42] bg-[#101112]'
+              }`}
+            />
+          ))}
+        </div>
 
-      {/* Keypad */}
-      <div className="grid grid-cols-3 gap-6 max-w-xs w-full">
-        {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
+        {/* Sharp Rectangular Keypad */}
+        <div className="grid grid-cols-3 gap-2">
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
+            <button
+              key={num}
+              type="button"
+              onClick={() => handleKeyPress(num)}
+              disabled={isSuccess}
+              className="h-12 bg-[#101112] hover:bg-[#232629] hover:border-[#C5A46D] active:bg-[#C5A46D] active:text-[#101112] text-sm font-mono font-semibold flex items-center justify-center border border-[#2B2E31] transition-colors cursor-pointer"
+            >
+              {num}
+            </button>
+          ))}
+          <div className="h-12" />
           <button
-            key={num}
-            onClick={() => handleKeyPress(num)}
+            type="button"
+            onClick={() => handleKeyPress('0')}
             disabled={isSuccess}
-            className="w-16 h-16 mx-auto rounded-full bg-[#2A2A2A] active:bg-[#3E3E3E] text-xl font-sans font-bold flex items-center justify-center border border-white/5 shadow-md active:scale-90 transition-all duration-100"
+            className="h-12 bg-[#101112] hover:bg-[#232629] hover:border-[#C5A46D] active:bg-[#C5A46D] active:text-[#101112] text-sm font-mono font-semibold flex items-center justify-center border border-[#2B2E31] transition-colors cursor-pointer"
           >
-            {num}
+            0
           </button>
-        ))}
-        <div className="w-16 h-16" />
-        <button
-          onClick={() => handleKeyPress('0')}
-          disabled={isSuccess}
-          className="w-16 h-16 mx-auto rounded-full bg-[#2A2A2A] active:bg-[#3E3E3E] text-xl font-sans font-bold flex items-center justify-center border border-white/5 shadow-md active:scale-90 transition-all duration-100"
-        >
-          0
-        </button>
-        <button
-          onClick={handleDelete}
-          disabled={isSuccess}
-          className="w-16 h-16 mx-auto rounded-full bg-[#2A2A2A]/50 hover:bg-[#2A2A2A] active:bg-[#3E3E3E] text-lg font-sans font-medium flex items-center justify-center text-gray-400 hover:text-white active:scale-90 transition-all duration-100"
-        >
-          <Delete className="w-5 h-5" />
-        </button>
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={isSuccess}
+            className="h-12 bg-[#101112] hover:bg-[#232629] hover:border-[#C5A46D] text-sm font-medium flex items-center justify-center border border-[#2B2E31] text-[#A3A3A3] hover:text-[#E8E5DE] transition-colors cursor-pointer"
+            title="Backspace"
+          >
+            <Delete className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       <style>{`
         @keyframes shake {
           0%, 100% { transform: translateX(0); }
-          20%, 60% { transform: translateX(-8px); }
-          40%, 80% { transform: translateX(8px); }
+          25%, 75% { transform: translateX(-6px); }
+          50% { transform: translateX(6px); }
         }
         .animate-shake {
-          animation: shake 0.3s ease-in-out;
+          animation: shake 0.25s ease-in-out;
         }
       `}</style>
     </div>

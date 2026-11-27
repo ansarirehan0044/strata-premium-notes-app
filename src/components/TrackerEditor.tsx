@@ -1,10 +1,18 @@
 import React, { useState } from 'react';
-import { 
-  TrendingUp, Plus, Trash2, Sparkles, RefreshCw, Save, BookOpen, AlertCircle, 
-  BarChart2, PieChart, Sliders
+import {
+  TrendingUp,
+  Plus,
+  Trash2,
+  Sparkles,
+  RefreshCw,
+  Save,
+  BookOpen,
+  AlertCircle,
+  BarChart2,
+  PieChart,
+  Sliders,
 } from 'lucide-react';
 import { type Note } from '../types';
-import { motion, AnimatePresence } from 'framer-motion';
 import { generateText, type AIConfig } from '../utils/aiService';
 
 interface TrackerEditorProps {
@@ -32,19 +40,15 @@ interface TrackerData {
 }
 
 const PALETTE = [
-  '#3B82F6', // Blue
-  '#10B981', // Emerald
-  '#F59E0B', // Amber
-  '#EF4444', // Red
-  '#EC4899', // Pink
-  '#06B6D4', // Cyan
+  '#C5A46D', // Muted Gold
+  '#E8E5DE', // Bone White
+  '#A88954', // Deep Gold
+  '#A3A3A3', // Silver Gray
+  '#D4B684', // Light Gold
+  '#6E7175', // Slate Charcoal
 ];
 
-export const TrackerEditor: React.FC<TrackerEditorProps> = ({
-  note,
-  onUpdateNote,
-  darkMode,
-}) => {
+export const TrackerEditor: React.FC<TrackerEditorProps> = ({ note, onUpdateNote }) => {
   const [data, setData] = useState<TrackerData>(() => {
     try {
       const parsed = JSON.parse(note.content);
@@ -55,13 +59,13 @@ export const TrackerEditor: React.FC<TrackerEditorProps> = ({
     return {
       milestones: [],
       subjects: [],
-      aiReport: "",
-      rowLabel: "Metric",
-      columnLabel: "Interval",
-      benchmarkLabel: "Target",
-      unit: "",
+      aiReport: '',
+      rowLabel: 'Metric',
+      columnLabel: 'Interval',
+      benchmarkLabel: 'Target',
+      unit: '',
       showBenchmark: true,
-      showGrades: false
+      showGrades: false,
     };
   });
 
@@ -70,11 +74,16 @@ export const TrackerEditor: React.FC<TrackerEditorProps> = ({
   const [reportLoading, setReportLoading] = useState(false);
   const [editingReport, setEditingReport] = useState(false);
   const [tempReport, setTempReport] = useState('');
-  const [hoveredPoint, setHoveredPoint] = useState<{ subject: string; milestoneIndex: number; val: number; x: number; y: number } | null>(null);
+  const [hoveredPoint, setHoveredPoint] = useState<{
+    subject: string;
+    milestoneIndex: number;
+    val: number;
+    x: number;
+    y: number;
+  } | null>(null);
   const [showSettings, setShowSettings] = useState(false);
 
-  // Setup Wizard Form States
-  const [setupTitle, setSetupTitle] = useState(note.title || 'My Progress Tracker');
+  const [setupTitle, setSetupTitle] = useState(note.title || 'Progress Tracker');
   const [setupRowLabel, setSetupRowLabel] = useState('Metric');
   const [setupColumnLabel, setSetupColumnLabel] = useState('Interval');
   const [setupBenchmarkLabel, setSetupBenchmarkLabel] = useState('Target');
@@ -84,30 +93,39 @@ export const TrackerEditor: React.FC<TrackerEditorProps> = ({
   const [setupMilestonesInput, setSetupMilestonesInput] = useState('');
   const [setupSubjectsInput, setSetupSubjectsInput] = useState('');
 
+  const saveData = (updatedData: TrackerData) => {
+    setData(updatedData);
+    onUpdateNote({
+      ...note,
+      content: JSON.stringify(updatedData),
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
   const handleInitialize = () => {
     const milestones = setupMilestonesInput
       .split(',')
-      .map(m => m.trim())
+      .map((m) => m.trim())
       .filter(Boolean);
-      
+
     const subjectNames = setupSubjectsInput
       .split(',')
-      .map(s => s.trim())
+      .map((s) => s.trim())
       .filter(Boolean);
 
     if (milestones.length === 0) {
-      alert(`Please enter at least one column/interval name!`);
+      alert('Please enter at least one column/interval name.');
       return;
     }
     if (subjectNames.length === 0) {
-      alert(`Please enter at least one row/metric name!`);
+      alert('Please enter at least one row/metric name.');
       return;
     }
 
-    const subjects = subjectNames.map(name => ({
+    const subjects = subjectNames.map((name) => ({
       name,
       marks: Array(milestones.length).fill(0),
-      classAverage: 0
+      classAverage: 0,
     }));
 
     const initializedData: TrackerData = {
@@ -119,11 +137,11 @@ export const TrackerEditor: React.FC<TrackerEditorProps> = ({
       benchmarkLabel: setupBenchmarkLabel,
       unit: setupUnit,
       showBenchmark: setupShowBenchmark,
-      showGrades: setupShowGrades
+      showGrades: setupShowGrades,
     };
 
     saveData(initializedData);
-    
+
     onUpdateNote({
       ...note,
       title: setupTitle,
@@ -131,21 +149,19 @@ export const TrackerEditor: React.FC<TrackerEditorProps> = ({
       updatedAt: new Date().toISOString(),
     });
 
-    setActiveTab('data'); // Go straight to the grid sheet so they can enter values!
+    setActiveTab('data');
   };
 
-  // Extract config with safe defaults
-  const rowLabel = data.rowLabel || "Subject";
-  const columnLabel = data.columnLabel || "Milestone";
-  const benchmarkLabel = data.benchmarkLabel || "Class Avg";
-  const unit = data.unit !== undefined ? data.unit : "%";
+  const rowLabel = data.rowLabel || 'Metric';
+  const columnLabel = data.columnLabel || 'Interval';
+  const benchmarkLabel = data.benchmarkLabel || 'Target';
+  const unit = data.unit !== undefined ? data.unit : '%';
   const showBenchmark = data.showBenchmark !== false;
   const showGrades = data.showGrades !== false;
 
-  // Calculate dynamic maximum value for charts scale
   const allValues: number[] = [];
-  data.subjects.forEach(s => {
-    s.marks.forEach(m => {
+  data.subjects.forEach((s) => {
+    s.marks.forEach((m) => {
       if (typeof m === 'number' && !isNaN(m)) allValues.push(m);
     });
     if (typeof s.classAverage === 'number' && !isNaN(s.classAverage)) allValues.push(s.classAverage);
@@ -158,17 +174,6 @@ export const TrackerEditor: React.FC<TrackerEditorProps> = ({
     return `${val}${unit}`;
   };
 
-  // Sync state changes back to note
-  const saveData = (updatedData: TrackerData) => {
-    setData(updatedData);
-    onUpdateNote({
-      ...note,
-      content: JSON.stringify(updatedData),
-      updatedAt: new Date().toISOString(),
-    });
-  };
-
-  // Grade grid editing helpers
   const handleMarkChange = (subjIdx: number, milestoneIdx: number, val: string) => {
     const num = parseFloat(val) || 0;
     const newSubjects = [...data.subjects];
@@ -201,45 +206,41 @@ export const TrackerEditor: React.FC<TrackerEditorProps> = ({
     const initialMarks = Array(data.milestones.length).fill(75);
     saveData({
       ...data,
-      subjects: [...data.subjects, { name: name.trim(), marks: initialMarks, classAverage: 75 }]
+      subjects: [...data.subjects, { name: name.trim(), marks: initialMarks, classAverage: 75 }],
     });
   };
 
   const removeSubject = (subjIdx: number) => {
-    if (!window.confirm(`Are you sure you want to remove ${data.subjects[subjIdx].name}?`)) return;
+    if (!window.confirm(`Remove ${data.subjects[subjIdx].name}?`)) return;
     const newSubjects = data.subjects.filter((_, idx) => idx !== subjIdx);
     saveData({ ...data, subjects: newSubjects });
   };
 
   const addMilestone = () => {
-    const name = window.prompt(`Enter milestone name (e.g. S4-Midterm or Month):`);
+    const name = window.prompt(`Enter ${columnLabel.toLowerCase()} name:`);
     if (!name || !name.trim()) return;
     const newMilestones = [...data.milestones, name.trim()];
-    const newSubjects = data.subjects.map(s => {
+    const newSubjects = data.subjects.map((s) => {
       const lastMark = s.marks[s.marks.length - 1] ?? 75;
-      return {
-        ...s,
-        marks: [...s.marks, lastMark]
-      };
+      return { ...s, marks: [...s.marks, lastMark] };
     });
     saveData({ ...data, milestones: newMilestones, subjects: newSubjects });
   };
 
   const removeMilestone = (milestoneIdx: number) => {
     if (data.milestones.length <= 1) {
-      alert(`You must keep at least one ${columnLabel.toLowerCase()}!`);
+      alert(`You must keep at least one ${columnLabel.toLowerCase()}.`);
       return;
     }
-    if (!window.confirm(`Remove ${columnLabel.toLowerCase()} "${data.milestones[milestoneIdx]}"? This will delete all data for this period.`)) return;
+    if (!window.confirm(`Remove ${columnLabel.toLowerCase()} "${data.milestones[milestoneIdx]}"?`)) return;
     const newMilestones = data.milestones.filter((_, idx) => idx !== milestoneIdx);
-    const newSubjects = data.subjects.map(s => ({
+    const newSubjects = data.subjects.map((s) => ({
       ...s,
-      marks: s.marks.filter((_, idx) => idx !== milestoneIdx)
+      marks: s.marks.filter((_, idx) => idx !== milestoneIdx),
     }));
     saveData({ ...data, milestones: newMilestones, subjects: newSubjects });
   };
 
-  // Local Analytical Fallback Engine
   const generateLocalReport = (): string => {
     const { milestones, subjects } = data;
     if (subjects.length === 0 || milestones.length === 0) {
@@ -247,65 +248,63 @@ export const TrackerEditor: React.FC<TrackerEditorProps> = ({
     }
 
     const latestIdx = milestones.length - 1;
-
-    // 1. Overall Trend
-    // Calculate milestone averages
     const milestoneAverages = milestones.map((_, mIdx) => {
       const sum = subjects.reduce((acc, s) => acc + (s.marks[mIdx] ?? 0), 0);
       return sum / subjects.length;
     });
 
-    let overallTrend = "Stagnant";
+    let overallTrend = 'Stable';
     if (milestoneAverages.length > 1) {
       const diff = milestoneAverages[latestIdx] - milestoneAverages[0];
       const threshold = scaleMax * 0.03;
-      if (diff > threshold) overallTrend = "Upward";
-      else if (diff < -threshold) overallTrend = "Declining";
+      if (diff > threshold) overallTrend = 'Upward';
+      else if (diff < -threshold) overallTrend = 'Declining';
     }
 
-    // 2. Top Performing
     const topPerforming = subjects
-      .map(s => ({ name: s.name, lastMark: s.marks[latestIdx] ?? 0 }))
-      .filter(s => s.lastMark >= scaleMax * 0.85)
-      .map(s => s.name);
+      .map((s) => ({ name: s.name, lastMark: s.marks[latestIdx] ?? 0 }))
+      .filter((s) => s.lastMark >= scaleMax * 0.85)
+      .map((s) => s.name);
 
-    // 3. Areas needing attention
     const areasNeedingAttention = subjects
-      .map(s => ({ name: s.name, lastMark: s.marks[latestIdx] ?? 0, avg: s.classAverage }))
-      .filter(s => s.lastMark < scaleMax * 0.70 || (showBenchmark && s.lastMark < s.avg))
-      .map(s => `${s.name} (Latest Score: ${formatValue(s.lastMark)}${showBenchmark ? `, Target: ${formatValue(s.avg)}` : ''})`);
+      .map((s) => ({ name: s.name, lastMark: s.marks[latestIdx] ?? 0, avg: s.classAverage }))
+      .filter((s) => s.lastMark < scaleMax * 0.7 || (showBenchmark && s.lastMark < s.avg))
+      .map(
+        (s) =>
+          `${s.name} (Latest: ${formatValue(s.lastMark)}${showBenchmark ? `, Target: ${formatValue(s.avg)}` : ''})`
+      );
 
-    // 4. Insights (Hidden patterns)
     const insights: string[] = [];
-
-    // Check for continuous drop
     const continuousDropSubjects: string[] = [];
-    subjects.forEach(s => {
+    subjects.forEach((s) => {
       if (s.marks.length >= 3) {
         const len = s.marks.length;
-        if (s.marks[len-1] < s.marks[len-2] && s.marks[len-2] < s.marks[len-3]) {
+        if (s.marks[len - 1] < s.marks[len - 2] && s.marks[len - 2] < s.marks[len - 3]) {
           continuousDropSubjects.push(s.name);
         }
       }
     });
 
     if (continuousDropSubjects.length > 0) {
-      insights.push(`**Critical Declining Trajectory:** Performance in ${continuousDropSubjects.join(', ')} has steadily declined over the last three consecutive periods. Action is recommended to reverse this trend.`);
+      insights.push(
+        `**Declining Trajectory:** Performance in ${continuousDropSubjects.join(', ')} declined across three consecutive periods.`
+      );
     } else {
-      insights.push(`**Consistency:** Tracked metrics maintain stable trends across evaluation periods, avoiding prolonged downward momentum.`);
+      insights.push(`**Consistency:** Tracked metrics maintain stable trends across evaluation periods.`);
     }
 
-    // 5. Predictions & Trajectory
     let nextPeriodAvgPrediction = 75;
     const predictionsList: string[] = [];
-    subjects.forEach(s => {
+    subjects.forEach((s) => {
       const len = s.marks.length;
       if (len >= 2) {
         const diff = s.marks[len - 1] - s.marks[len - 2];
         const nextPred = Math.min(scaleMax, Math.max(0, Math.round(s.marks[len - 1] + diff)));
-        predictionsList.push(`* **${s.name}:** Projecting **${formatValue(nextPred)}** (based on a ${diff >= 0 ? '+' : ''}${formatValue(diff)} trend from prior period).`);
+        predictionsList.push(
+          `* **${s.name}:** Projecting **${formatValue(nextPred)}** (${diff >= 0 ? '+' : ''}${formatValue(diff)} trend).`
+        );
       } else {
-        predictionsList.push(`* **${s.name}:** Projecting **${formatValue(s.marks[latestIdx] || 75)}** (insufficient trend data).`);
+        predictionsList.push(`* **${s.name}:** Projecting **${formatValue(s.marks[latestIdx] || 75)}**.`);
       }
     });
 
@@ -316,38 +315,32 @@ export const TrackerEditor: React.FC<TrackerEditorProps> = ({
       nextPeriodAvgPrediction = Math.round(milestoneAverages[latestIdx] || 75);
     }
 
-    // Assemble report
-    let markdown = `# Progress Analysis Report: ${note.title || 'Profile'}\n\n`;
-    markdown += `📊 **1. Graphical Breakdown (Chart Data)**\n`;
-    markdown += `Below are key tabular metrics matching the dashboard visualisations:\n\n`;
-    
-    // Add tabular representation of current status
+    let markdown = `# Progress Analysis Report: ${note.title || 'Tracker'}\n\n`;
+    markdown += `## 1. Tabular Breakdown\n\n`;
     markdown += `| ${rowLabel} | Latest Value | ${showBenchmark ? `${benchmarkLabel} | ` : ''}Trend |\n`;
     markdown += `| :--- | :---: | ${showBenchmark ? ':---: | ' : ''}:---: |\n`;
-    subjects.forEach(s => {
-      const trendSymbol = s.marks.length > 1 && s.marks[latestIdx] > s.marks[latestIdx - 1] ? '📈' : s.marks.length > 1 && s.marks[latestIdx] < s.marks[latestIdx - 1] ? '📉' : '➡️';
+    subjects.forEach((s) => {
+      const trendSymbol =
+        s.marks.length > 1 && s.marks[latestIdx] > s.marks[latestIdx - 1]
+          ? 'UP'
+          : s.marks.length > 1 && s.marks[latestIdx] < s.marks[latestIdx - 1]
+            ? 'DOWN'
+            : 'FLAT';
       markdown += `| ${s.name} | ${formatValue(s.marks[latestIdx])} | ${showBenchmark ? `${formatValue(s.classAverage)} | ` : ''}${trendSymbol} |\n`;
     });
-    markdown += `\n`;
-
-    markdown += `🔍 **2. Core Analysis**\n`;
+    markdown += `\n## 2. Core Analysis\n`;
     markdown += `* **Overall Trend:** ${overallTrend}\n`;
-    markdown += `* **Top Performing ${rowLabel}s:** ${topPerforming.length > 0 ? topPerforming.join(', ') : 'None currently meeting the benchmark'}\n`;
-    markdown += `* **Needs Improvement:** ${areasNeedingAttention.length > 0 ? areasNeedingAttention.join(', ') : 'All metrics are performing adequately relative to targets'}\n\n`;
-
-    markdown += `💡 **3. Key Insights**\n`;
-    insights.forEach(ins => {
+    markdown += `* **Top Performing ${rowLabel}s:** ${topPerforming.length > 0 ? topPerforming.join(', ') : 'None currently meeting top benchmark'}\n`;
+    markdown += `* **Attention Required:** ${areasNeedingAttention.length > 0 ? areasNeedingAttention.join(', ') : 'All metrics performing adequately relative to targets'}\n\n`;
+    markdown += `## 3. Key Insights\n`;
+    insights.forEach((ins) => {
       markdown += `* ${ins}\n`;
     });
-    markdown += `\n`;
-
-    markdown += `🔮 **4. Future Predictions & Recommendations**\n`;
-    markdown += `* **Trajectory:** Based on current metrics, the cumulative average for the next evaluation is projected at **${formatValue(nextPeriodAvgPrediction)}**.\n`;
-    markdown += `Individual Projections:\n`;
-    predictionsList.forEach(pred => {
-      markdown += `  ${pred}\n`;
+    markdown += `\n## 4. Projections\n`;
+    markdown += `* **Next Period Average Projection:** **${formatValue(nextPeriodAvgPrediction)}**\n`;
+    predictionsList.forEach((pred) => {
+      markdown += `${pred}\n`;
     });
-    markdown += `\n`;
 
     return markdown;
   };
@@ -359,52 +352,50 @@ export const TrackerEditor: React.FC<TrackerEditorProps> = ({
 
     try {
       if (apiProvider === 'gemini' && apiKey.trim() !== '') {
-        // Query Gemini AI
-        const prompt = `You are NoteSpace AI. Analyze my progress tracking data for "${note.title}".
+        const prompt = `Analyze my progress tracking data for "${note.title}".
 We are tracking "${rowLabel}" values over different "${columnLabel}" periods.
-The unit is "${unit}" and the benchmark target is called "${benchmarkLabel}".
+The unit is "${unit}" and the benchmark target is "${benchmarkLabel}".
 
 Current data JSON:
 ${JSON.stringify({ milestones: data.milestones, subjects: data.subjects }, null, 2)}
 
-Please write a highly understandable, clear, short, and precise analysis report. Avoid academic or student jargon unless the tracker title/labels explicitly indicate it. Keep it relevant to the actual data.
-
-Ensure your output matches these 4 Markdown sections:
-📊 1. Graphical Breakdown (Chart Data)
-🔍 2. Core Analysis
-💡 3. Key Insights
-🔮 4. Future Predictions & Recommendations`;
+Write a clear, concise, and direct Markdown analysis report with these 4 sections:
+## 1. Tabular Breakdown
+## 2. Core Analysis
+## 3. Key Insights
+## 4. Projections`;
 
         const config: AIConfig = {
           provider: 'gemini',
           apiKey,
           ollamaUrl: '',
-          ollamaModel: ''
+          ollamaModel: '',
         };
 
         const aiOutput = await generateText({
           config,
           prompt,
-          systemInstruction: "You are a professional data analyst. Output a clear, understandable, short, and precise markdown report analyzing progress metrics. Speak directly about the metrics, avoid generic templates, and keep insights actionable."
+          systemInstruction:
+            'You are a professional data analyst. Output a concise, structured markdown report analyzing progress metrics without fluff.',
         });
 
         saveData({ ...data, aiReport: aiOutput });
       } else {
-        // Fallback to local analytical report generator
         const localOutput = generateLocalReport();
         saveData({ ...data, aiReport: localOutput });
       }
     } catch (e: any) {
       console.error(e);
-      // Fallback on error
       const localOutput = generateLocalReport();
-      saveData({ ...data, aiReport: `${localOutput}\n\n*Note: AI generation failed (${e.message}). Reverted to local analytical calculations.*` });
+      saveData({
+        ...data,
+        aiReport: `${localOutput}\n\n*Note: AI generation failed (${e.message}). Reverted to local analytical calculations.*`,
+      });
     } finally {
       setReportLoading(false);
     }
   };
 
-  // Custom SVG Chart rendering computations
   const renderLineChart = () => {
     const width = 600;
     const height = 280;
@@ -412,24 +403,17 @@ Ensure your output matches these 4 Markdown sections:
     const padR = 20;
     const padT = 20;
     const padB = 40;
-
     const chartW = width - padL - padR;
     const chartH = height - padT - padB;
-
     const milestonesCount = data.milestones.length;
     if (milestonesCount === 0 || data.subjects.length === 0) return null;
 
-    // Helper to map values to coordinates
     const getX = (idx: number) => {
       if (milestonesCount <= 1) return padL + chartW / 2;
       return padL + (idx / (milestonesCount - 1)) * chartW;
     };
+    const getY = (val: number) => padT + (1 - val / scaleMax) * chartH;
 
-    const getY = (val: number) => {
-      return padT + (1 - val / scaleMax) * chartH;
-    };
-
-    // Draw horizontal grid lines (every 20% of scaleMax)
     const gridLines = [];
     const step = scaleMax / 5;
     for (let i = 0; i <= 5; i++) {
@@ -437,86 +421,48 @@ Ensure your output matches these 4 Markdown sections:
       const y = getY(val);
       gridLines.push(
         <g key={`grid-${val}`}>
-          <line 
-            x1={padL} 
-            y1={y} 
-            x2={width - padR} 
-            y2={y} 
-            stroke={darkMode ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)"} 
-            strokeWidth={1}
-          />
-          <text 
-            x={padL - 10} 
-            y={y + 4} 
-            textAnchor="end" 
-            className="text-[10px] fill-charcoalMuted dark:fill-gray-500 font-sans font-semibold"
-          >
+          <line x1={padL} y1={y} x2={width - padR} y2={y} stroke="#2B2E31" strokeWidth={1} />
+          <text x={padL - 10} y={y + 4} textAnchor="end" className="text-[10px] fill-[#A3A3A3] font-mono">
             {formatValue(val)}
           </text>
         </g>
       );
     }
 
-    // Draw lines and points for each subject
     const subjectPaths = data.subjects.map((s, subjIdx) => {
       const color = PALETTE[subjIdx % PALETTE.length];
       const points = s.marks.map((m, mIdx) => ({ x: getX(mIdx), y: getY(m) }));
-      
-      // Build bezier curve or straight path
-      let d = "";
-      points.forEach((p, idx) => {
-        if (idx === 0) {
-          d += `M ${p.x} ${p.y}`;
-        } else {
-          // Add curve control points
-          const prev = points[idx - 1];
-          const cpX1 = prev.x + (p.x - prev.x) / 3;
-          const cpY1 = prev.y;
-          const cpX2 = prev.x + 2 * (p.x - prev.x) / 3;
-          const cpY2 = p.y;
-          d += ` C ${cpX1} ${cpY1}, ${cpX2} ${cpY2}, ${p.x} ${p.y}`;
-        }
-      });
+      const d = points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
 
       return (
         <g key={`subj-${s.name}`}>
-          {/* Main Line */}
-          <motion.path
-            d={d}
-            fill="none"
-            stroke={color}
-            strokeWidth={2.5}
-            strokeLinecap="round"
-            initial={{ pathLength: 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-          />
-
-          {/* Dots */}
+          <path d={d} fill="none" stroke={color} strokeWidth={2} />
           {s.marks.map((m, mIdx) => {
             const x = getX(mIdx);
             const y = getY(m);
-            const isHovered = hoveredPoint && hoveredPoint.subject === s.name && hoveredPoint.milestoneIndex === mIdx;
+            const isHovered =
+              hoveredPoint && hoveredPoint.subject === s.name && hoveredPoint.milestoneIndex === mIdx;
 
             return (
-              <circle
+              <rect
                 key={`dot-${s.name}-${mIdx}`}
-                cx={x}
-                cy={y}
-                r={isHovered ? 6 : 4}
-                className="cursor-pointer transition-all duration-150"
+                x={x - (isHovered ? 4 : 3)}
+                y={y - (isHovered ? 4 : 3)}
+                width={isHovered ? 8 : 6}
+                height={isHovered ? 8 : 6}
                 fill={color}
-                stroke={darkMode ? "#1C1C1E" : "#FFF"}
-                strokeWidth={isHovered ? 2.5 : 1.5}
-                onMouseEnter={() => {
+                stroke="#101112"
+                strokeWidth={1.5}
+                className="cursor-pointer"
+                onMouseEnter={() =>
                   setHoveredPoint({
                     subject: s.name,
                     milestoneIndex: mIdx,
                     val: m,
-                    x: x - 40,
-                    y: y - 45
-                  });
-                }}
+                    x: x - 45,
+                    y: y - 40,
+                  })
+                }
                 onMouseLeave={() => setHoveredPoint(null)}
               />
             );
@@ -525,15 +471,8 @@ Ensure your output matches these 4 Markdown sections:
       );
     });
 
-    // Draw X-axis labels
     const xLabels = data.milestones.map((m, idx) => (
-      <text
-        key={`x-label-${idx}`}
-        x={getX(idx)}
-        y={height - padB + 20}
-        textAnchor="middle"
-        className="text-[10px] fill-charcoalMuted dark:fill-gray-500 font-sans font-semibold max-w-[50px] truncate"
-      >
+      <text key={`x-label-${idx}`} x={getX(idx)} y={height - padB + 20} textAnchor="middle" className="text-[10px] fill-[#A3A3A3] font-mono">
         {m}
       </text>
     ));
@@ -544,26 +483,23 @@ Ensure your output matches these 4 Markdown sections:
           {gridLines}
           {subjectPaths}
           {xLabels}
-          
-          {/* Tooltip Overlay */}
           {hoveredPoint && (
             <g>
-              {/* Tooltip Background */}
               <rect
                 x={hoveredPoint.x}
                 y={hoveredPoint.y}
-                width={80}
-                height={30}
-                rx={6}
-                fill={darkMode ? "#2C2C2E" : "#1C1C1E"}
-                className="shadow-xl"
+                width={96}
+                height={26}
+                rx={0}
+                fill="#101112"
+                stroke="#C5A46D"
+                strokeWidth={1}
               />
-              {/* Tooltip Text */}
               <text
-                x={hoveredPoint.x + 40}
-                y={hoveredPoint.y + 19}
+                x={hoveredPoint.x + 48}
+                y={hoveredPoint.y + 17}
                 textAnchor="middle"
-                className="text-[10px] font-sans font-bold fill-white"
+                className="text-[10px] font-mono font-semibold fill-[#E8E5DE]"
               >
                 {hoveredPoint.subject}: {formatValue(hoveredPoint.val)}
               </text>
@@ -581,21 +517,14 @@ Ensure your output matches these 4 Markdown sections:
     const padR = 20;
     const padT = 20;
     const padB = 40;
-
     const chartW = width - padL - padR;
     const chartH = height - padT - padB;
-
     const subjectsCount = data.subjects.length;
     if (subjectsCount === 0) return null;
 
     const latestIdx = data.milestones.length - 1;
+    const getY = (val: number) => padT + (1 - val / scaleMax) * chartH;
 
-    // Helper to map values to coordinates
-    const getY = (val: number) => {
-      return padT + (1 - val / scaleMax) * chartH;
-    };
-
-    // Y Axis Grid lines
     const gridLines = [];
     const step = scaleMax / 5;
     for (let i = 0; i <= 5; i++) {
@@ -603,29 +532,16 @@ Ensure your output matches these 4 Markdown sections:
       const y = getY(val);
       gridLines.push(
         <g key={`grid-${val}`}>
-          <line 
-            x1={padL} 
-            y1={y} 
-            x2={width - padR} 
-            y2={y} 
-            stroke={darkMode ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)"} 
-            strokeWidth={1}
-          />
-          <text 
-            x={padL - 10} 
-            y={y + 4} 
-            textAnchor="end" 
-            className="text-[10px] fill-charcoalMuted dark:fill-gray-500 font-sans font-semibold"
-          >
+          <line x1={padL} y1={y} x2={width - padR} y2={y} stroke="#2B2E31" strokeWidth={1} />
+          <text x={padL - 10} y={y + 4} textAnchor="end" className="text-[10px] fill-[#A3A3A3] font-mono">
             {formatValue(val)}
           </text>
         </g>
       );
     }
 
-    // Bar variables
     const groupWidth = chartW / subjectsCount;
-    const barWidth = Math.min(22, groupWidth * 0.35);
+    const barWidth = Math.min(24, groupWidth * 0.35);
     const gap = 4;
 
     const bars = data.subjects.map((s, idx) => {
@@ -634,67 +550,54 @@ Ensure your output matches these 4 Markdown sections:
         : padL + idx * groupWidth + (groupWidth - barWidth) / 2;
       const latestMark = s.marks[latestIdx] ?? 0;
       const classAverage = s.classAverage;
-
       const studentBarH = (latestMark / scaleMax) * chartH;
       const classBarH = (classAverage / scaleMax) * chartH;
 
-      const colorStudent = PALETTE[idx % PALETTE.length];
-      const colorAverage = darkMode ? "rgba(255, 255, 255, 0.15)" : "rgba(0, 0, 0, 0.15)";
-
       return (
         <g key={`bar-group-${s.name}`}>
-          {/* Student Bar */}
-          <motion.rect
+          <rect
             x={groupX}
             y={getY(latestMark)}
             width={barWidth}
             height={studentBarH}
-            rx={4}
-            fill={colorStudent}
-            initial={{ scaleY: 0, originY: 1 }}
-            animate={{ scaleY: 1 }}
-            transition={{ duration: 0.6, delay: idx * 0.05 }}
+            rx={0}
+            fill={PALETTE[idx % PALETTE.length]}
           />
           <text
             x={groupX + barWidth / 2}
             y={getY(latestMark) - 6}
             textAnchor="middle"
-            className="text-[9px] font-sans font-bold fill-charcoal dark:fill-white"
+            className="text-[9px] font-mono font-semibold fill-[#E8E5DE]"
           >
             {formatValue(latestMark)}
           </text>
 
-          {/* Class Avg Bar */}
           {showBenchmark && (
             <>
-              <motion.rect
+              <rect
                 x={groupX + barWidth + gap}
                 y={getY(classAverage)}
                 width={barWidth}
                 height={classBarH}
-                rx={4}
-                fill={colorAverage}
-                initial={{ scaleY: 0, originY: 1 }}
-                animate={{ scaleY: 1 }}
-                transition={{ duration: 0.6, delay: (idx + 0.5) * 0.05 }}
+                rx={0}
+                fill="#3A3E42"
               />
               <text
                 x={groupX + barWidth + gap + barWidth / 2}
                 y={getY(classAverage) - 6}
                 textAnchor="middle"
-                className="text-[9px] font-sans font-bold fill-charcoalMuted dark:fill-gray-400"
+                className="text-[9px] font-mono fill-[#A3A3A3]"
               >
                 {formatValue(classAverage)}
               </text>
             </>
           )}
 
-          {/* Subject X axis label */}
           <text
             x={padL + idx * groupWidth + groupWidth / 2}
             y={height - padB + 20}
             textAnchor="middle"
-            className="text-[10px] fill-charcoalMuted dark:fill-gray-500 font-sans font-semibold"
+            className="text-[10px] fill-[#A3A3A3] font-mono"
           >
             {s.name}
           </text>
@@ -718,54 +621,36 @@ Ensure your output matches these 4 Markdown sections:
     const cx = width / 2;
     const cy = height / 2;
     const r = 95;
-
     const subjectsCount = data.subjects.length;
+
     if (subjectsCount < 3) {
       return (
-        <div className="flex items-center justify-center h-48 text-center text-xs font-sans text-charcoalMuted dark:text-gray-400">
-          <AlertCircle className="w-4 h-4 mr-1 text-warmAmber" /> Add at least 3 {rowLabel.toLowerCase()}s to render the Strength Radar Profile.
+        <div className="flex items-center justify-center h-48 text-center text-xs text-[#A3A3A3]">
+          <AlertCircle className="w-4 h-4 mr-2 text-[#C5A46D]" /> Add at least 3 {rowLabel.toLowerCase()}s to render the Radar Profile.
         </div>
       );
     }
 
     const latestIdx = data.milestones.length - 1;
+    const getAngle = (idx: number) => (idx * 2 * Math.PI) / subjectsCount - Math.PI / 2;
 
-    // Angle mapping
-    const getAngle = (idx: number) => {
-      return (idx * 2 * Math.PI) / subjectsCount - Math.PI / 2;
-    };
-
-    // Concentric grid webs (20%, 40%, 60%, 80%, 100%)
     const grids = [];
     for (let j = 1; j <= 5; j++) {
       const radius = (j / 5) * r;
       const points = [];
       for (let i = 0; i < subjectsCount; i++) {
         const angle = getAngle(i);
-        const px = cx + radius * Math.cos(angle);
-        const py = cy + radius * Math.sin(angle);
-        points.push(`${px},${py}`);
+        points.push(`${cx + radius * Math.cos(angle)},${cy + radius * Math.sin(angle)}`);
       }
-      grids.push(
-        <polygon
-          key={`radar-grid-${j}`}
-          points={points.join(' ')}
-          fill="none"
-          stroke={darkMode ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.08)"}
-          strokeWidth={1}
-        />
-      );
+      grids.push(<polygon key={`radar-grid-${j}`} points={points.join(' ')} fill="none" stroke="#2B2E31" strokeWidth={1} />);
     }
 
-    // Radar axes and labels
     const axes = [];
     for (let i = 0; i < subjectsCount; i++) {
       const angle = getAngle(i);
       const ax = cx + r * Math.cos(angle);
       const ay = cy + r * Math.sin(angle);
       const s = data.subjects[i];
-
-      // Shift text slightly to avoid overlapping
       const textRadius = r + 15;
       const tx = cx + textRadius * Math.cos(angle);
       const ty = cy + textRadius * Math.sin(angle) + 4;
@@ -773,65 +658,31 @@ Ensure your output matches these 4 Markdown sections:
 
       axes.push(
         <g key={`axis-${i}`}>
-          <line
-            x1={cx}
-            y1={cy}
-            x2={ax}
-            y2={ay}
-            stroke={darkMode ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.12)"}
-            strokeWidth={1}
-          />
-          <text
-            x={tx}
-            y={ty}
-            textAnchor={anchor}
-            className="text-[9px] fill-charcoal dark:fill-white font-sans font-semibold"
-          >
+          <line x1={cx} y1={cy} x2={ax} y2={ay} stroke="#2B2E31" strokeWidth={1} />
+          <text x={tx} y={ty} textAnchor={anchor} className="text-[9px] fill-[#E8E5DE] font-mono">
             {s.name} ({formatValue(s.marks[latestIdx])})
           </text>
         </g>
       );
     }
 
-    // Student profile polygon points
     const studentPoints = data.subjects.map((s, idx) => {
       const mark = s.marks[latestIdx] ?? 0;
       const radius = (mark / scaleMax) * r;
       const angle = getAngle(idx);
-      const px = cx + radius * Math.cos(angle);
-      const py = cy + radius * Math.sin(angle);
-      return { x: px, y: py };
+      return { x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle) };
     });
 
-    const studentPolygonStr = studentPoints.map(p => `${p.x},${p.y}`).join(' ');
+    const studentPolygonStr = studentPoints.map((p) => `${p.x},${p.y}`).join(' ');
 
     return (
       <div className="w-full flex justify-center select-none py-2">
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full max-w-[360px] h-auto overflow-visible">
           {grids}
           {axes}
-
-          {/* Filled polygon for grades */}
-          <motion.polygon
-            points={studentPolygonStr}
-            fill="rgba(245, 158, 11, 0.25)"
-            stroke="#F59E0B"
-            strokeWidth={2}
-            initial={{ opacity: 0, scale: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="origin-center"
-            transition={{ duration: 0.5 }}
-          />
-
-          {/* Inner dots */}
+          <polygon points={studentPolygonStr} fill="rgba(197, 164, 109, 0.2)" stroke="#C5A46D" strokeWidth={2} />
           {studentPoints.map((p, idx) => (
-            <circle
-              key={`radar-dot-${idx}`}
-              cx={p.x}
-              cy={p.y}
-              r={3}
-              fill="#F59E0B"
-            />
+            <rect key={`radar-dot-${idx}`} x={p.x - 2.5} y={p.y - 2.5} width={5} height={5} fill="#C5A46D" />
           ))}
         </svg>
       </div>
@@ -842,149 +693,139 @@ Ensure your output matches these 4 Markdown sections:
 
   if (isSetupNeeded) {
     return (
-      <div className="flex-1 h-full flex items-center justify-center bg-[#FAF9F5] dark:bg-[#121212] p-8 overflow-y-auto">
-        <div className="w-full max-w-2xl bg-white dark:bg-[#1E1E20] border border-charcoal/10 dark:border-white/5 rounded-3xl p-8 shadow-xl flex flex-col gap-6 relative select-text">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-warmAmber/10 flex items-center justify-center text-warmAmber shrink-0">
+      <div className="flex-1 h-full flex items-center justify-center bg-[#101112] p-8 overflow-y-auto">
+        <div className="w-full max-w-2xl bg-[#1C1E20] border border-[#2B2E31] p-8 flex flex-col gap-6 select-text">
+          <div className="flex items-center gap-3 pb-4 border-b border-[#2B2E31]">
+            <div className="w-10 h-10 border border-[#C5A46D] bg-[#101112] flex items-center justify-center text-[#C5A46D] shrink-0">
               <TrendingUp className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-xl font-serif font-bold text-charcoal dark:text-white">Configure Progress Tracker</h2>
-              <p className="text-xs font-sans text-charcoalMuted dark:text-gray-400">
-                Set up your customized metrics, intervals, and targets to begin tracking.
+              <h2 className="text-base font-semibold text-[#E8E5DE]">Configure Progress Tracker</h2>
+              <p className="text-xs text-[#A3A3A3]">
+                Define your tracked metrics, intervals, and target benchmarks.
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            
-            {/* Title */}
             <div className="md:col-span-2">
-              <label className="block text-[10px] font-bold text-charcoalMuted dark:text-gray-500 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-semibold text-[#A3A3A3] uppercase tracking-wider mb-1.5">
                 Tracker Title
               </label>
               <input
                 type="text"
                 value={setupTitle}
-                onChange={e => setSetupTitle(e.target.value)}
-                placeholder="e.g. Sales KPI Tracker, Workout Logs"
-                className="w-full text-xs bg-charcoal/5 dark:bg-white/5 border border-charcoal/10 dark:border-white/5 rounded-xl px-3 py-2.5 text-charcoal dark:text-white outline-none focus:ring-1 focus:ring-warmAmber"
+                onChange={(e) => setSetupTitle(e.target.value)}
+                placeholder="e.g. Q4 Engineering KPIs"
+                className="w-full text-xs bg-[#101112] border border-[#2B2E31] focus:border-[#C5A46D] px-3 py-2 text-[#E8E5DE] outline-none"
               />
             </div>
 
-            {/* Row Label */}
             <div>
-              <label className="block text-[10px] font-bold text-charcoalMuted dark:text-gray-500 uppercase tracking-wider mb-1.5">
-                Row Label (e.g. What you track)
+              <label className="block text-[10px] font-semibold text-[#A3A3A3] uppercase tracking-wider mb-1.5">
+                Row Label
               </label>
               <input
                 type="text"
                 value={setupRowLabel}
-                onChange={e => setSetupRowLabel(e.target.value)}
-                placeholder="e.g. Metric, Exercise, Team Member"
-                className="w-full text-xs bg-charcoal/5 dark:bg-white/5 border border-charcoal/10 dark:border-white/5 rounded-xl px-3 py-2.5 text-charcoal dark:text-white outline-none focus:ring-1 focus:ring-warmAmber"
+                onChange={(e) => setSetupRowLabel(e.target.value)}
+                placeholder="e.g. Metric, Subject"
+                className="w-full text-xs bg-[#101112] border border-[#2B2E31] focus:border-[#C5A46D] px-3 py-2 text-[#E8E5DE] outline-none"
               />
             </div>
 
-            {/* Column Label */}
             <div>
-              <label className="block text-[10px] font-bold text-charcoalMuted dark:text-gray-500 uppercase tracking-wider mb-1.5">
-                Column Label (e.g. Measurement Interval)
+              <label className="block text-[10px] font-semibold text-[#A3A3A3] uppercase tracking-wider mb-1.5">
+                Column Label
               </label>
               <input
                 type="text"
                 value={setupColumnLabel}
-                onChange={e => setSetupColumnLabel(e.target.value)}
-                placeholder="e.g. Interval, Milestone, Week, Month"
-                className="w-full text-xs bg-charcoal/5 dark:bg-white/5 border border-charcoal/10 dark:border-white/5 rounded-xl px-3 py-2.5 text-charcoal dark:text-white outline-none focus:ring-1 focus:ring-warmAmber"
+                onChange={(e) => setSetupColumnLabel(e.target.value)}
+                placeholder="e.g. Week, Milestone"
+                className="w-full text-xs bg-[#101112] border border-[#2B2E31] focus:border-[#C5A46D] px-3 py-2 text-[#E8E5DE] outline-none"
               />
             </div>
 
-            {/* Benchmark Label */}
             <div>
-              <label className="block text-[10px] font-bold text-charcoalMuted dark:text-gray-500 uppercase tracking-wider mb-1.5">
-                Target / Benchmark Label
+              <label className="block text-[10px] font-semibold text-[#A3A3A3] uppercase tracking-wider mb-1.5">
+                Target Label
               </label>
               <input
                 type="text"
                 value={setupBenchmarkLabel}
-                onChange={e => setSetupBenchmarkLabel(e.target.value)}
-                placeholder="e.g. Target, Quota, Goal"
-                className="w-full text-xs bg-charcoal/5 dark:bg-white/5 border border-charcoal/10 dark:border-white/5 rounded-xl px-3 py-2.5 text-charcoal dark:text-white outline-none focus:ring-1 focus:ring-warmAmber"
+                onChange={(e) => setSetupBenchmarkLabel(e.target.value)}
+                placeholder="e.g. Target, Goal"
+                className="w-full text-xs bg-[#101112] border border-[#2B2E31] focus:border-[#C5A46D] px-3 py-2 text-[#E8E5DE] outline-none"
               />
             </div>
 
-            {/* Unit Symbol */}
             <div>
-              <label className="block text-[10px] font-bold text-charcoalMuted dark:text-gray-500 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-semibold text-[#A3A3A3] uppercase tracking-wider mb-1.5">
                 Unit Symbol
               </label>
               <input
                 type="text"
                 value={setupUnit}
-                onChange={e => setSetupUnit(e.target.value)}
-                placeholder="e.g. %, $, kg, lbs, or leave blank"
-                className="w-full text-xs bg-charcoal/5 dark:bg-white/5 border border-charcoal/10 dark:border-white/5 rounded-xl px-3 py-2.5 text-charcoal dark:text-white outline-none focus:ring-1 focus:ring-warmAmber"
+                onChange={(e) => setSetupUnit(e.target.value)}
+                placeholder="e.g. %, $, kg"
+                className="w-full text-xs bg-[#101112] border border-[#2B2E31] focus:border-[#C5A46D] px-3 py-2 text-[#E8E5DE] outline-none"
               />
             </div>
 
-            {/* Predefined Columns input */}
             <div className="md:col-span-2">
-              <label className="block text-[10px] font-bold text-charcoalMuted dark:text-gray-500 uppercase tracking-wider mb-1.5">
-                Columns / Intervals (comma-separated list)
+              <label className="block text-[10px] font-semibold text-[#A3A3A3] uppercase tracking-wider mb-1.5">
+                Columns / Intervals (comma-separated)
               </label>
               <textarea
                 value={setupMilestonesInput}
-                onChange={e => setSetupMilestonesInput(e.target.value)}
+                onChange={(e) => setSetupMilestonesInput(e.target.value)}
                 rows={2}
-                placeholder="e.g. Week 1, Week 2, Week 3, Week 4"
-                className="w-full text-xs bg-charcoal/5 dark:bg-white/5 border border-charcoal/10 dark:border-white/5 rounded-xl px-3 py-2 text-charcoal dark:text-white outline-none focus:ring-1 focus:ring-warmAmber resize-none"
+                placeholder="Week 1, Week 2, Week 3, Week 4"
+                className="w-full text-xs bg-[#101112] border border-[#2B2E31] focus:border-[#C5A46D] px-3 py-2 text-[#E8E5DE] outline-none resize-none"
               />
             </div>
 
-            {/* Predefined Rows input */}
             <div className="md:col-span-2">
-              <label className="block text-[10px] font-bold text-charcoalMuted dark:text-gray-500 uppercase tracking-wider mb-1.5">
-                Rows / Items (comma-separated list)
+              <label className="block text-[10px] font-semibold text-[#A3A3A3] uppercase tracking-wider mb-1.5">
+                Rows / Items (comma-separated)
               </label>
               <textarea
                 value={setupSubjectsInput}
-                onChange={e => setSetupSubjectsInput(e.target.value)}
+                onChange={(e) => setSetupSubjectsInput(e.target.value)}
                 rows={2}
-                placeholder="e.g. Pushups, Pullups, Squats"
-                className="w-full text-xs bg-charcoal/5 dark:bg-white/5 border border-charcoal/10 dark:border-white/5 rounded-xl px-3 py-2 text-charcoal dark:text-white outline-none focus:ring-1 focus:ring-warmAmber resize-none"
+                placeholder="Velocity, Quality, Reliability"
+                className="w-full text-xs bg-[#101112] border border-[#2B2E31] focus:border-[#C5A46D] px-3 py-2 text-[#E8E5DE] outline-none resize-none"
               />
             </div>
 
-            {/* Option Checkboxes */}
-            <div className="flex items-center gap-6 md:col-span-2 pt-2">
-              <label className="flex items-center gap-2 text-xs font-semibold text-charcoal dark:text-gray-300 cursor-pointer select-none">
+            <div className="flex items-center gap-6 md:col-span-2 pt-1">
+              <label className="flex items-center gap-2 text-xs font-medium text-[#E8E5DE] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={setupShowBenchmark}
-                  onChange={e => setSetupShowBenchmark(e.target.checked)}
-                  className="w-4 h-4 rounded text-warmAmber focus:ring-warmAmber border-charcoal/20 dark:border-white/20 bg-transparent"
+                  onChange={(e) => setSetupShowBenchmark(e.target.checked)}
+                  className="w-4 h-4 accent-[#C5A46D]"
                 />
                 Enable Benchmark / Target
               </label>
-              <label className="flex items-center gap-2 text-xs font-semibold text-charcoal dark:text-gray-300 cursor-pointer select-none">
+              <label className="flex items-center gap-2 text-xs font-medium text-[#E8E5DE] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={setupShowGrades}
-                  onChange={e => setSetupShowGrades(e.target.checked)}
-                  className="w-4 h-4 rounded text-warmAmber focus:ring-warmAmber border-charcoal/20 dark:border-white/20 bg-transparent"
+                  onChange={(e) => setSetupShowGrades(e.target.checked)}
+                  className="w-4 h-4 accent-[#C5A46D]"
                 />
-                Show Academic Grades (A-F)
+                Show Grade Tiers (A–F)
               </label>
             </div>
-
           </div>
 
           <button
             onClick={handleInitialize}
-            className="w-full py-3 bg-charcoal dark:bg-white dark:text-black text-white rounded-xl text-xs font-sans font-bold transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer mt-4"
+            className="w-full py-2.5 bg-[#C5A46D] hover:bg-[#D4B684] text-[#101112] text-xs font-semibold uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
-            <TrendingUp className="w-4 h-4" /> Create Progress Tracker Grid
+            <TrendingUp className="w-4 h-4" /> Initialize Progress Grid
           </button>
         </div>
       </div>
@@ -992,43 +833,39 @@ Ensure your output matches these 4 Markdown sections:
   }
 
   return (
-    <div className="flex-1 h-full flex flex-col bg-[#FAF9F5] dark:bg-[#121212] overflow-hidden select-none">
-      
-      {/* Editor Sub-Header Tabs */}
-      <div className="px-8 py-3 bg-white dark:bg-[#1C1C1E] border-b border-charcoal/10 dark:border-white/5 flex items-center justify-between shrink-0 select-none">
-        <div className="flex gap-1">
+    <div className="flex-1 h-full flex flex-col bg-[#101112] text-[#E8E5DE] overflow-hidden select-none">
+      {/* Sub-Header Tabs */}
+      <div className="px-6 py-2.5 bg-[#151618] border-b border-[#2B2E31] flex items-center justify-between shrink-0 flex-wrap gap-2">
+        <div className="flex border border-[#2B2E31] bg-[#101112]">
           {[
-            { id: 'charts', label: 'Dashboard & Charts', icon: TrendingUp },
-            { id: 'data', label: 'Data Grid Sheet', icon: BookOpen },
-            { id: 'report', label: 'AI Analytics Report', icon: Sparkles },
-          ].map(tab => {
+            { id: 'charts', label: 'Charts', icon: TrendingUp },
+            { id: 'data', label: 'Data Grid', icon: BookOpen },
+            { id: 'report', label: 'Analytics Report', icon: Sparkles },
+          ].map((tab, idx) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`px-4 py-2 text-xs font-sans font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                  active 
-                    ? 'bg-charcoal text-white dark:bg-white dark:text-black shadow-sm' 
-                    : 'text-charcoalMuted dark:text-gray-400 hover:bg-charcoal/5 dark:hover:bg-white/5 hover:text-charcoal dark:hover:text-white'
-                }`}
+                className={`px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  idx > 0 ? 'border-l border-[#2B2E31]' : ''
+                } ${active ? 'bg-[#C5A46D] text-[#101112] font-semibold' : 'text-[#A3A3A3] hover:text-[#E8E5DE]'}`}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-3.5 h-3.5" />
                 {tab.label}
               </button>
             );
           })}
         </div>
 
-        {/* Generate Report quick action */}
         {activeTab !== 'report' && (
           <button
             onClick={() => {
               setActiveTab('report');
               handleGenerateReport();
             }}
-            className="px-3.5 py-1.5 bg-charcoal text-white dark:bg-white dark:text-black hover:opacity-90 text-xs font-sans font-bold transition-all rounded-lg cursor-pointer flex items-center gap-1.5 shadow-sm"
+            className="px-3.5 py-1.5 border border-[#C5A46D] bg-[#C5A46D]/10 hover:bg-[#C5A46D] text-[#C5A46D] hover:text-[#101112] text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5"
           >
             <Sparkles className="w-3.5 h-3.5" />
             Analyze Metrics
@@ -1036,513 +873,499 @@ Ensure your output matches these 4 Markdown sections:
         )}
       </div>
 
-      {/* Main Workspace Frame */}
-      <div className="flex-1 overflow-y-auto px-8 py-6 select-text">
-        <AnimatePresence mode="wait">
-          
-          {/* Tab 1: Charts Dashboard */}
-          {activeTab === 'charts' && (
-            <motion.div
-              key="charts-view"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.25 }}
-              className="space-y-6 max-w-4xl mx-auto"
-            >
-              {/* Chart Selector Button group */}
-              <div className="flex items-center justify-between">
-                <h3 className="font-serif font-bold text-xl text-charcoal dark:text-white flex items-center gap-2">
-                  {rowLabel} Dashboard
-                </h3>
-                <div className="bg-white dark:bg-[#1E1E1E] border border-charcoal/15 dark:border-white/10 rounded-xl p-1 flex gap-1 shadow-sm select-none">
-                  {[
-                    { id: 'line', label: 'Progress Line', icon: TrendingUp },
-                    { id: 'bar', label: 'Value Bar', icon: BarChart2 },
-                    { id: 'radar', label: 'Strength Radar', icon: PieChart },
-                  ].map(cOpt => {
-                    const Icon = cOpt.icon;
-                    const selected = activeChartType === cOpt.id;
-                    return (
-                      <button
-                        key={cOpt.id}
-                        onClick={() => setActiveChartType(cOpt.id as any)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-sans font-semibold transition-all cursor-pointer flex items-center gap-1 ${
-                          selected
-                            ? 'bg-charcoal text-white dark:bg-white dark:text-black shadow-sm'
-                            : 'text-charcoalMuted dark:text-gray-400 hover:bg-charcoal/5 dark:hover:bg-white/5'
-                        }`}
-                      >
-                        <Icon className="w-3.5 h-3.5" />
-                        {cOpt.label}
-                      </button>
-                    );
-                  })}
+      {/* Main Content */}
+      <div className="flex-1 overflow-y-auto px-6 py-6 select-text">
+        {activeTab === 'charts' && (
+          <div className="space-y-6 max-w-4xl mx-auto">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <h3 className="font-semibold text-base text-[#E8E5DE]">{rowLabel} Overview</h3>
+              <div className="border border-[#2B2E31] bg-[#151618] flex select-none">
+                {[
+                  { id: 'line', label: 'Line', icon: TrendingUp },
+                  { id: 'bar', label: 'Bar', icon: BarChart2 },
+                  { id: 'radar', label: 'Radar', icon: PieChart },
+                ].map((cOpt, idx) => {
+                  const Icon = cOpt.icon;
+                  const selected = activeChartType === cOpt.id;
+                  return (
+                    <button
+                      key={cOpt.id}
+                      onClick={() => setActiveChartType(cOpt.id as any)}
+                      className={`px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                        idx > 0 ? 'border-l border-[#2B2E31]' : ''
+                      } ${selected ? 'bg-[#C5A46D] text-[#101112] font-semibold' : 'text-[#A3A3A3] hover:text-[#E8E5DE]'}`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      {cOpt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="bg-[#1C1E20] border border-[#2B2E31] p-6 flex flex-col items-center">
+              {activeChartType === 'line' && renderLineChart()}
+              {activeChartType === 'bar' && renderBarChart()}
+              {activeChartType === 'radar' && renderRadarChart()}
+
+              {activeChartType !== 'radar' && (
+                <div className="flex flex-wrap gap-4 justify-center mt-4 select-none">
+                  {activeChartType === 'line' ? (
+                    data.subjects.map((s, idx) => (
+                      <div key={`legend-${s.name}`} className="flex items-center gap-1.5 text-[11px] font-mono text-[#A3A3A3]">
+                        <span className="w-2.5 h-2.5" style={{ backgroundColor: PALETTE[idx % PALETTE.length] }} />
+                        {s.name}
+                      </div>
+                    ))
+                  ) : (
+                    <>
+                      <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#A3A3A3]">
+                        <span className="w-2.5 h-2.5 bg-[#C5A46D]" />
+                        Latest {rowLabel}
+                      </div>
+                      {showBenchmark && (
+                        <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#A3A3A3]">
+                          <span className="w-2.5 h-2.5 bg-[#3A3E42]" />
+                          {benchmarkLabel}
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
-              </div>
+              )}
+            </div>
 
-              {/* Chart Display Panel */}
-              <div className="bg-white dark:bg-[#1C1C1E] border border-charcoal/10 dark:border-white/5 rounded-2xl p-6 shadow-sm flex flex-col items-center">
-                {activeChartType === 'line' && renderLineChart()}
-                {activeChartType === 'bar' && renderBarChart()}
-                {activeChartType === 'radar' && renderRadarChart()}
-                
-                {/* Visual Legend */}
-                {activeChartType !== 'radar' && (
-                  <div className="flex flex-wrap gap-4 justify-center mt-4 select-none">
-                    {activeChartType === 'line' ? (
-                      data.subjects.map((s, idx) => (
-                        <div key={`legend-${s.name}`} className="flex items-center gap-1.5 text-[10px] font-sans font-semibold text-charcoalMuted dark:text-gray-400">
-                          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: PALETTE[idx % PALETTE.length] }} />
-                          {s.name}
-                        </div>
-                      ))
-                    ) : (
-                      <>
-                        <div className="flex items-center gap-1.5 text-[10px] font-sans font-semibold text-charcoalMuted dark:text-gray-400">
-                          <span className="w-3 h-3 rounded bg-warmAmber" />
-                          Latest {rowLabel} Value
-                        </div>
-                        {showBenchmark && (
-                          <div className="flex items-center gap-1.5 text-[10px] font-sans font-semibold text-charcoalMuted dark:text-gray-400">
-                            <span className="w-3 h-3 rounded bg-charcoal/15 dark:bg-white/20" />
-                            {benchmarkLabel}
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Summary Stats Strip */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {data.subjects.map((s) => {
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {data.subjects
+                .map((s) => {
                   const latest = s.marks[s.marks.length - 1] ?? 0;
                   const prev = s.marks[s.marks.length - 2] ?? latest;
                   const diff = latest - prev;
                   const isUp = diff > 0;
                   return (
-                    <div key={`stat-${s.name}`} className="bg-white dark:bg-[#1C1C1E] border border-charcoal/10 dark:border-white/5 rounded-xl p-4 shadow-sm flex items-center justify-between">
+                    <div key={`stat-${s.name}`} className="bg-[#1C1E20] border border-[#2B2E31] p-4 flex items-center justify-between">
                       <div>
-                        <p className="text-[10px] font-bold text-charcoalMuted dark:text-gray-500 uppercase tracking-wider">{s.name}</p>
-                        <p className="text-xl font-sans font-bold text-charcoal dark:text-white mt-1">{formatValue(latest)}</p>
+                        <p className="text-[10px] font-semibold text-[#A3A3A3] uppercase tracking-wider">{s.name}</p>
+                        <p className="text-xl font-mono font-semibold text-[#E8E5DE] mt-1">{formatValue(latest)}</p>
                       </div>
                       {s.marks.length > 1 && (
-                        <span className={`text-xs font-sans font-bold px-2 py-0.5 rounded-full flex items-center ${
-                          diff === 0 
-                            ? 'bg-gray-100 text-gray-500 dark:bg-white/5' 
-                            : isUp 
-                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' 
-                              : 'bg-red-500/15 text-red-600 dark:text-red-400'
-                        }`}>
-                          {diff === 0 ? '•' : isUp ? '↑' : '↓'} {Math.abs(diff)}{unit}
+                        <span
+                          className={`text-xs font-mono font-semibold px-2 py-0.5 border ${
+                            diff === 0
+                              ? 'border-[#2B2E31] text-[#A3A3A3]'
+                              : isUp
+                                ? 'border-[#C5A46D] bg-[#C5A46D]/10 text-[#C5A46D]'
+                                : 'border-[#3A3E42] bg-[#101112] text-[#A3A3A3]'
+                          }`}
+                        >
+                          {diff === 0 ? '=' : isUp ? `+${diff}` : diff}
+                          {diff !== 0 ? unit : ''}
                         </span>
                       )}
                     </div>
                   );
-                }).slice(0, 3)}
-              </div>
-            </motion.div>
-          )}
+                })
+                .slice(0, 3)}
+            </div>
+          </div>
+        )}
 
-          {/* Tab 2: Grade Data Entry Sheet */}
-          {activeTab === 'data' && (
-            <motion.div
-              key="data-view"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.25 }}
-              className="space-y-6 max-w-4xl mx-auto"
-            >
-              <div className="flex items-center justify-between">
+        {activeTab === 'data' && (
+          <div className="space-y-5 max-w-4xl mx-auto">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <div>
+                <h3 className="font-semibold text-base text-[#E8E5DE]">{rowLabel} Data Grid</h3>
+                <p className="text-xs text-[#A3A3A3] mt-0.5">
+                  Edit values, targets, {rowLabel.toLowerCase()}s, and {columnLabel.toLowerCase()}s.
+                </p>
+              </div>
+              <div className="flex gap-2 select-none">
+                <button
+                  onClick={() => setShowSettings(!showSettings)}
+                  className={`px-3 py-1.5 border text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+                    showSettings
+                      ? 'bg-[#C5A46D] text-[#101112] border-[#C5A46D] font-semibold'
+                      : 'bg-[#1C1E20] border-[#2B2E31] text-[#E8E5DE] hover:border-[#C5A46D]'
+                  }`}
+                >
+                  <Sliders className="w-3.5 h-3.5" /> Configure
+                </button>
+                <button
+                  onClick={addSubject}
+                  className="px-3 py-1.5 bg-[#1C1E20] border border-[#2B2E31] hover:border-[#C5A46D] text-xs font-medium text-[#E8E5DE] cursor-pointer flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5 text-[#C5A46D]" /> {rowLabel}
+                </button>
+                <button
+                  onClick={addMilestone}
+                  className="px-3 py-1.5 bg-[#1C1E20] border border-[#2B2E31] hover:border-[#C5A46D] text-xs font-medium text-[#E8E5DE] cursor-pointer flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5 text-[#C5A46D]" /> {columnLabel}
+                </button>
+              </div>
+            </div>
+
+            {showSettings && (
+              <div className="p-4 bg-[#1C1E20] border border-[#2B2E31] grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 <div>
-                  <h3 className="font-serif font-bold text-xl text-charcoal dark:text-white">
-                    {rowLabel} Data Grid
-                  </h3>
-                  <p className="text-xs font-sans text-charcoalMuted mt-0.5">
-                    Modify values, benchmarks, {rowLabel.toLowerCase()}s, or {columnLabel.toLowerCase()}s. Charts update in real-time.
-                  </p>
+                  <label className="block text-[10px] font-semibold text-[#A3A3A3] uppercase tracking-wider mb-1">
+                    Row Label
+                  </label>
+                  <input
+                    type="text"
+                    value={rowLabel}
+                    onChange={(e) => saveData({ ...data, rowLabel: e.target.value })}
+                    className="w-full text-xs bg-[#101112] border border-[#2B2E31] focus:border-[#C5A46D] px-3 py-2 text-[#E8E5DE] outline-none"
+                  />
                 </div>
-                <div className="flex gap-2 select-none">
-                  <button
-                    onClick={() => setShowSettings(!showSettings)}
-                    className={`px-3 py-1.5 border rounded-lg text-xs font-sans font-semibold transition-all cursor-pointer flex items-center gap-1.5 shadow-sm ${
-                      showSettings 
-                        ? 'bg-charcoal text-white border-charcoal dark:bg-white dark:text-black dark:border-white shadow-sm' 
-                        : 'bg-white dark:bg-[#1E1E1E] border-charcoal/15 dark:border-white/10 text-charcoal dark:text-white hover:bg-charcoal/5 dark:hover:bg-white/5'
-                    }`}
-                  >
-                    <Sliders className="w-3.5 h-3.5" /> Customize Grid
-                  </button>
-                  <button
-                    onClick={addSubject}
-                    className="px-3 py-1.5 bg-white dark:bg-[#1E1E1E] border border-charcoal/15 dark:border-white/10 rounded-lg text-xs font-sans font-semibold text-charcoal dark:text-white hover:bg-charcoal/5 dark:hover:bg-white/5 transition-all cursor-pointer flex items-center gap-1 shadow-sm"
-                  >
-                    <Plus className="w-3.5 h-3.5" /> {rowLabel}
-                  </button>
-                  <button
-                    onClick={addMilestone}
-                    className="px-3 py-1.5 bg-white dark:bg-[#1E1E1E] border border-charcoal/15 dark:border-white/10 rounded-lg text-xs font-sans font-semibold text-charcoal dark:text-white hover:bg-charcoal/5 dark:hover:bg-white/5 transition-all cursor-pointer flex items-center gap-1 shadow-sm"
-                  >
-                    <Plus className="w-3.5 h-3.5" /> {columnLabel}
-                  </button>
+                <div>
+                  <label className="block text-[10px] font-semibold text-[#A3A3A3] uppercase tracking-wider mb-1">
+                    Column Label
+                  </label>
+                  <input
+                    type="text"
+                    value={columnLabel}
+                    onChange={(e) => saveData({ ...data, columnLabel: e.target.value })}
+                    className="w-full text-xs bg-[#101112] border border-[#2B2E31] focus:border-[#C5A46D] px-3 py-2 text-[#E8E5DE] outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-semibold text-[#A3A3A3] uppercase tracking-wider mb-1">
+                    Benchmark Label
+                  </label>
+                  <input
+                    type="text"
+                    value={benchmarkLabel}
+                    onChange={(e) => saveData({ ...data, benchmarkLabel: e.target.value })}
+                    className="w-full text-xs bg-[#101112] border border-[#2B2E31] focus:border-[#C5A46D] px-3 py-2 text-[#E8E5DE] outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-semibold text-[#A3A3A3] uppercase tracking-wider mb-1">
+                    Unit
+                  </label>
+                  <input
+                    type="text"
+                    value={unit}
+                    onChange={(e) => saveData({ ...data, unit: e.target.value })}
+                    className="w-full text-xs bg-[#101112] border border-[#2B2E31] focus:border-[#C5A46D] px-3 py-2 text-[#E8E5DE] outline-none"
+                  />
+                </div>
+                <div className="flex items-center gap-6 pt-4 sm:col-span-2">
+                  <label className="flex items-center gap-2 text-xs font-medium text-[#E8E5DE] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={showBenchmark}
+                      onChange={(e) => saveData({ ...data, showBenchmark: e.target.checked })}
+                      className="w-4 h-4 accent-[#C5A46D]"
+                    />
+                    Show Benchmark
+                  </label>
+                  <label className="flex items-center gap-2 text-xs font-medium text-[#E8E5DE] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={showGrades}
+                      onChange={(e) => saveData({ ...data, showGrades: e.target.checked })}
+                      className="w-4 h-4 accent-[#C5A46D]"
+                    />
+                    Show Grade Tiers (A–F)
+                  </label>
                 </div>
               </div>
+            )}
 
-              {/* Collapsible settings panel */}
-              <AnimatePresence>
-                {showSettings && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    className="overflow-hidden mb-6"
-                  >
-                    <div className="p-4 bg-white dark:bg-[#1C1C1E] border border-charcoal/10 dark:border-white/5 rounded-2xl grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 shadow-inner">
-                      <div>
-                        <label className="block text-[10px] font-bold text-charcoalMuted dark:text-gray-500 uppercase tracking-wider mb-1">
-                          Row Type Label (e.g. Subject)
-                        </label>
-                        <input
-                          type="text"
-                          value={rowLabel}
-                          onChange={(e) => saveData({ ...data, rowLabel: e.target.value })}
-                          className="w-full text-xs bg-charcoal/5 dark:bg-white/5 border border-charcoal/10 dark:border-white/5 rounded-lg px-3 py-2 text-charcoal dark:text-white outline-none focus:ring-1 focus:ring-warmAmber"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-charcoalMuted dark:text-gray-500 uppercase tracking-wider mb-1">
-                          Column Type Label (e.g. Milestone)
-                        </label>
-                        <input
-                          type="text"
-                          value={columnLabel}
-                          onChange={(e) => saveData({ ...data, columnLabel: e.target.value })}
-                          className="w-full text-xs bg-charcoal/5 dark:bg-white/5 border border-charcoal/10 dark:border-white/5 rounded-lg px-3 py-2 text-charcoal dark:text-white outline-none focus:ring-1 focus:ring-warmAmber"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-charcoalMuted dark:text-gray-500 uppercase tracking-wider mb-1">
-                          Benchmark Label (e.g. Target)
-                        </label>
-                        <input
-                          type="text"
-                          value={benchmarkLabel}
-                          onChange={(e) => saveData({ ...data, benchmarkLabel: e.target.value })}
-                          className="w-full text-xs bg-charcoal/5 dark:bg-white/5 border border-charcoal/10 dark:border-white/5 rounded-lg px-3 py-2 text-charcoal dark:text-white outline-none focus:ring-1 focus:ring-warmAmber"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-charcoalMuted dark:text-gray-500 uppercase tracking-wider mb-1">
-                          Unit Symbol (e.g. %, $)
-                        </label>
-                        <input
-                          type="text"
-                          value={unit}
-                          onChange={(e) => saveData({ ...data, unit: e.target.value })}
-                          className="w-full text-xs bg-charcoal/5 dark:bg-white/5 border border-charcoal/10 dark:border-white/5 rounded-lg px-3 py-2 text-charcoal dark:text-white outline-none focus:ring-1 focus:ring-warmAmber"
-                        />
-                      </div>
-                      <div className="flex items-center gap-6 pt-4 sm:col-span-2">
-                        <label className="flex items-center gap-2 text-xs font-semibold text-charcoal dark:text-gray-300 cursor-pointer select-none">
+            <div className="bg-[#1C1E20] border border-[#2B2E31] overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="bg-[#151618] border-b border-[#2B2E31]">
+                      <th className="p-3 font-semibold text-[#A3A3A3] w-48 uppercase text-[10px] tracking-wider">
+                        {rowLabel}
+                      </th>
+                      {data.milestones.map((m, mIdx) => (
+                        <th key={`th-${mIdx}`} className="p-3 font-semibold text-[#A3A3A3] text-center w-28 relative group">
                           <input
-                            type="checkbox"
-                            checked={showBenchmark}
-                            onChange={(e) => saveData({ ...data, showBenchmark: e.target.checked })}
-                            className="w-4 h-4 rounded text-warmAmber focus:ring-warmAmber border-charcoal/20 dark:border-white/20 bg-transparent"
+                            type="text"
+                            value={m}
+                            onChange={(e) => handleMilestoneNameChange(mIdx, e.target.value)}
+                            className="w-full text-center bg-transparent border border-transparent focus:border-[#C5A46D] outline-none font-semibold text-[#E8E5DE] px-1 py-0.5"
                           />
-                          Show Benchmark Column
-                        </label>
-                        <label className="flex items-center gap-2 text-xs font-semibold text-charcoal dark:text-gray-300 cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={showGrades}
-                            onChange={(e) => saveData({ ...data, showGrades: e.target.checked })}
-                            className="w-4 h-4 rounded text-warmAmber focus:ring-warmAmber border-charcoal/20 dark:border-white/20 bg-transparent"
-                          />
-                          Show Academic Grades (A-F)
-                        </label>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                          <button
+                            onClick={() => removeMilestone(mIdx)}
+                            className="absolute top-1 right-1 text-[#A3A3A3] hover:text-[#C5A46D] opacity-0 group-hover:opacity-100 transition-opacity p-0.5 cursor-pointer"
+                            title={`Delete ${columnLabel}`}
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </th>
+                      ))}
+                      {showBenchmark && (
+                        <th className="p-3 font-semibold text-[#C5A46D] text-center w-32 uppercase text-[10px] tracking-wider">
+                          {benchmarkLabel}
+                        </th>
+                      )}
+                      <th className="p-3 w-12" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#2B2E31]">
+                    {data.subjects.map((s, subjIdx) => {
+                      const latestMark = s.marks[s.marks.length - 1] ?? 0;
+                      let letterGrade = 'F';
+                      if (latestMark >= 90) letterGrade = 'A';
+                      else if (latestMark >= 80) letterGrade = 'B';
+                      else if (latestMark >= 70) letterGrade = 'C';
+                      else if (latestMark >= 60) letterGrade = 'D';
 
-              {/* Data Table Grid container */}
-              <div className="bg-white dark:bg-[#1C1C1E] border border-charcoal/10 dark:border-white/5 rounded-2xl overflow-hidden shadow-sm">
-                <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-left text-xs font-sans">
-                    <thead>
-                      <tr className="bg-charcoal/5 dark:bg-white/3 border-b border-charcoal/10 dark:border-white/5">
-                        <th className="p-3 font-bold text-charcoalMuted dark:text-gray-400 w-44">{rowLabel} Name</th>
-                        {data.milestones.map((m, mIdx) => (
-                          <th key={`th-${mIdx}`} className="p-3 font-bold text-charcoalMuted dark:text-gray-400 text-center w-28 relative group">
-                            <input
-                              type="text"
-                              value={m}
-                              onChange={(e) => handleMilestoneNameChange(mIdx, e.target.value)}
-                              className="w-full text-center bg-transparent border-none outline-none font-bold text-charcoal dark:text-white focus:ring-1 focus:ring-warmAmber focus:bg-white dark:focus:bg-[#2A2A2C]"
-                            />
-                            <button
-                              onClick={() => removeMilestone(mIdx)}
-                              className="absolute top-1 right-1 text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-0.5 hover:bg-red-500/10 rounded cursor-pointer"
-                              title={`Delete ${columnLabel}`}
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </button>
-                          </th>
-                        ))}
-                        {showBenchmark && (
-                          <th className="p-3 font-bold text-charcoalMuted dark:text-gray-400 text-center w-32">{benchmarkLabel}</th>
-                        )}
-                        <th className="p-3 w-12"></th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-charcoal/5 dark:divide-white/5">
-                      {data.subjects.map((s, subjIdx) => {
-                        const latestMark = s.marks[s.marks.length - 1] ?? 0;
-                        let letterGrade = 'F';
-                        let badgeColor = 'bg-red-500/10 text-red-500 border-red-500/20';
-                        if (latestMark >= 90) {
-                          letterGrade = 'A';
-                          badgeColor = 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20';
-                        } else if (latestMark >= 80) {
-                          letterGrade = 'B';
-                          badgeColor = 'bg-blue-500/10 text-blue-500 border-blue-500/20';
-                        } else if (latestMark >= 70) {
-                          letterGrade = 'C';
-                          badgeColor = 'bg-warmAmber/10 text-warmAmber border-warmAmber/20';
-                        } else if (latestMark >= 60) {
-                          letterGrade = 'D';
-                          badgeColor = 'bg-orange-500/10 text-orange-500 border-orange-500/20';
-                        }
+                      const progressPercent = Math.min(100, Math.max(0, (latestMark / scaleMax) * 100));
 
-                        const progressPercent = Math.min(100, Math.max(0, (latestMark / scaleMax) * 100));
-
-                        return (
-                          <tr key={`tr-${subjIdx}`} className="hover:bg-charcoal/3 dark:hover:bg-white/2">
-                            <td className="p-3 font-semibold text-charcoal dark:text-white">
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="text"
-                                  value={s.name}
-                                  onChange={(e) => handleSubjectNameChange(subjIdx, e.target.value)}
-                                  className="flex-1 bg-transparent border-none outline-none font-semibold text-charcoal dark:text-white focus:ring-1 focus:ring-warmAmber focus:bg-white dark:focus:bg-[#2A2A2C] px-1 py-0.5 rounded"
-                                />
-                                {showGrades && (
-                                  <span className={`px-2 py-0.5 rounded-full border text-[9px] font-bold ${badgeColor} shrink-0`}>
-                                    Grade: {letterGrade}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="w-full bg-charcoal/10 dark:bg-white/10 h-1 rounded-full mt-2 overflow-hidden" title={`Latest: ${formatValue(latestMark)}`}>
-                                <div 
-                                  className="h-full bg-gradient-to-r from-red-400 via-amber-400 to-emerald-400 rounded-full transition-all duration-300"
-                                  style={{ width: `${progressPercent}%` }}
-                                />
-                              </div>
-                            </td>
-                            {s.marks.map((mark, mIdx) => {
-                              return (
-                                <td key={`td-${subjIdx}-${mIdx}`} className="p-3 text-center">
-                                  <input
-                                    type="number"
-                                    value={mark}
-                                    onChange={(e) => handleMarkChange(subjIdx, mIdx, e.target.value)}
-                                    className="w-16 text-center bg-transparent border rounded px-1.5 py-1 text-xs text-charcoal dark:text-white outline-none focus:ring-1 focus:ring-warmAmber border-charcoal/10 dark:border-white/10 focus:border-warmAmber focus:bg-white dark:focus:bg-[#2A2A2C]"
-                                  />
-                                </td>
-                              );
-                            })}
-                            {showBenchmark && (
-                              <td className="p-3 text-center">
-                                <input
-                                  type="number"
-                                  value={s.classAverage}
-                                  onChange={(e) => handleAverageChange(subjIdx, e.target.value)}
-                                  className="w-16 text-center bg-transparent border rounded px-1.5 py-1 text-xs text-charcoal dark:text-white outline-none focus:ring-1 focus:ring-warmAmber font-semibold border-charcoal/10 dark:border-white/10 focus:border-warmAmber focus:bg-white dark:focus:bg-[#2A2A2C] text-warmAmber"
-                                />
-                              </td>
-                            )}
-                            <td className="p-3 text-center">
-                              <button
-                                onClick={() => removeSubject(subjIdx)}
-                                className="p-1 hover:bg-red-500/10 text-red-500 transition-all rounded cursor-pointer"
-                                title={`Delete ${rowLabel}`}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-
-                      {/* Milestone Averages Row */}
-                      {data.subjects.length > 0 && (
-                        <tr className="bg-charcoal/5 dark:bg-white/5 font-bold">
-                          <td className="p-3 text-charcoal dark:text-white font-bold text-xs uppercase tracking-wider">
-                            {columnLabel} Average
+                      return (
+                        <tr key={`tr-${subjIdx}`} className="hover:bg-[#232629]/40">
+                          <td className="p-3 font-medium text-[#E8E5DE]">
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                value={s.name}
+                                onChange={(e) => handleSubjectNameChange(subjIdx, e.target.value)}
+                                className="flex-1 bg-transparent border border-transparent focus:border-[#C5A46D] outline-none font-medium text-[#E8E5DE] px-1 py-0.5"
+                              />
+                              {showGrades && (
+                                <span className="px-1.5 py-0.5 border border-[#C5A46D]/40 bg-[#C5A46D]/10 text-[#C5A46D] text-[10px] font-mono font-semibold shrink-0">
+                                  {letterGrade}
+                                </span>
+                              )}
+                            </div>
+                            <div className="w-full bg-[#101112] h-1 mt-2 overflow-hidden">
+                              <div className="h-full bg-[#C5A46D]" style={{ width: `${progressPercent}%` }} />
+                            </div>
                           </td>
-                          {data.milestones.map((_, mIdx) => {
-                            const validMarks = data.subjects
-                              .map(s => s.marks[mIdx])
-                              .filter(val => val !== undefined && !isNaN(val));
-                            const average = validMarks.length > 0 
-                              ? Math.round(validMarks.reduce((a, b) => a + b, 0) / validMarks.length) 
-                              : 0;
-                            return (
-                              <td key={`avg-${mIdx}`} className="p-3 text-center text-charcoal dark:text-white font-bold">
-                                {formatValue(average)}
-                              </td>
-                            );
-                          })}
+                          {s.marks.map((mark, mIdx) => (
+                            <td key={`td-${subjIdx}-${mIdx}`} className="p-3 text-center">
+                              <input
+                                type="number"
+                                value={mark}
+                                onChange={(e) => handleMarkChange(subjIdx, mIdx, e.target.value)}
+                                className="w-16 text-center bg-[#101112] border border-[#2B2E31] focus:border-[#C5A46D] px-1.5 py-1 text-xs font-mono text-[#E8E5DE] outline-none"
+                              />
+                            </td>
+                          ))}
                           {showBenchmark && (
-                            <td className="p-3 text-center text-warmAmber font-bold">
-                              {formatValue(Math.round(data.subjects.reduce((sum, s) => sum + s.classAverage, 0) / data.subjects.length))}
+                            <td className="p-3 text-center">
+                              <input
+                                type="number"
+                                value={s.classAverage}
+                                onChange={(e) => handleAverageChange(subjIdx, e.target.value)}
+                                className="w-16 text-center bg-[#101112] border border-[#2B2E31] focus:border-[#C5A46D] px-1.5 py-1 text-xs font-mono text-[#C5A46D] font-semibold outline-none"
+                              />
                             </td>
                           )}
-                          <td className="p-3"></td>
+                          <td className="p-3 text-center">
+                            <button
+                              onClick={() => removeSubject(subjIdx)}
+                              className="p-1 text-[#A3A3A3] hover:text-[#C5A46D] cursor-pointer"
+                              title={`Delete ${rowLabel}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
                         </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {/* Tab 3: AI / Local Analytics Report */}
-          {activeTab === 'report' && (
-            <motion.div
-              key="report-view"
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.25 }}
-              className="space-y-6 max-w-3xl mx-auto"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-serif font-bold text-xl text-charcoal dark:text-white flex items-center gap-2">
-                    Performance Insight Report
-                  </h3>
-                  <p className="text-xs font-sans text-charcoalMuted mt-0.5">
-                    Generates diagnostic analytics, identifies anomalies, and projects future grades.
-                  </p>
-                </div>
-                <div className="flex gap-2 select-none">
-                  {data.aiReport && (
-                    <button
-                      onClick={() => {
-                        if (editingReport) {
-                          saveData({ ...data, aiReport: tempReport });
-                          setEditingReport(false);
-                        } else {
-                          setTempReport(data.aiReport);
-                          setEditingReport(true);
-                        }
-                      }}
-                      className="px-3.5 py-1.5 bg-white dark:bg-[#1E1E1E] border border-charcoal/15 dark:border-white/10 text-xs font-sans font-semibold text-charcoal dark:text-white rounded-lg hover:bg-charcoal/5 dark:hover:bg-white/5 transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
-                    >
-                      {editingReport ? <Save className="w-3.5 h-3.5" /> : 'Edit Report'}
-                    </button>
-                  )}
-                  <button
-                    onClick={handleGenerateReport}
-                    disabled={reportLoading}
-                    className="px-3.5 py-1.5 bg-charcoal text-white hover:opacity-90 disabled:opacity-50 dark:bg-white dark:text-black text-xs font-sans font-bold transition-all rounded-lg cursor-pointer flex items-center gap-1.5 shadow-sm"
-                  >
-                    {reportLoading ? (
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Sparkles className="w-3.5 h-3.5" />
-                    )}
-                    {data.aiReport ? 'Re-Analyze' : 'Generate Report'}
-                  </button>
-                </div>
-              </div>
-
-              {/* Report Output Panel */}
-              <div className="bg-white dark:bg-[#1C1C1E] border border-charcoal/10 dark:border-white/5 rounded-2xl p-6 shadow-sm min-h-[300px]">
-                {reportLoading ? (
-                  <div className="flex flex-col items-center justify-center py-20 space-y-4">
-                    <RefreshCw className="w-8 h-8 text-warmAmber animate-spin" />
-                    <p className="text-xs font-sans text-charcoalMuted dark:text-gray-400">Evaluating trends, calculating projections, and synthesis...</p>
-                  </div>
-                ) : editingReport ? (
-                  <textarea
-                    value={tempReport}
-                    onChange={(e) => setTempReport(e.target.value)}
-                    className="w-full min-h-[400px] text-sm font-mono p-4 border border-charcoal/15 dark:border-white/10 rounded-xl bg-transparent outline-none focus:border-warmAmber focus:ring-1 focus:ring-warmAmber text-charcoal dark:text-white"
-                  />
-                ) : data.aiReport ? (
-                  <div className="prose dark:prose-invert max-w-none text-sm font-sans leading-relaxed text-charcoal dark:text-white/90">
-                    {/* Render basic markdown blocks simply */}
-                    {data.aiReport.split('\n').map((line, idx) => {
-                      if (line.startsWith('# ')) {
-                        return <h1 key={idx} className="text-2xl font-serif font-bold border-b border-charcoal/10 dark:border-white/5 pb-2 mb-4 mt-6 text-charcoal dark:text-white">{line.slice(2)}</h1>;
-                      }
-                      if (line.startsWith('## ')) {
-                        return <h2 key={idx} className="text-lg font-serif font-bold mb-3 mt-6 text-charcoal dark:text-white">{line.slice(3)}</h2>;
-                      }
-                      if (line.startsWith('### ')) {
-                        return <h3 key={idx} className="text-base font-serif font-bold mb-2 mt-4 text-charcoal dark:text-white">{line.slice(4)}</h3>;
-                      }
-                      if (line.startsWith('* ') || line.startsWith('- ')) {
-                        // Render bold inline patterns in lists
-                        const cleanLine = line.slice(2);
-                        const parts = cleanLine.split('**');
-                        return (
-                          <li key={idx} className="ml-4 list-disc mb-1.5">
-                            {parts.map((p, pIdx) => pIdx % 2 === 1 ? <strong key={pIdx} className="font-semibold text-warmAmber">{p}</strong> : p)}
-                          </li>
-                        );
-                      }
-                      if (line.startsWith('|')) {
-                        // Simple table lines bypass block structure
-                        const cells = line.split('|').map(c => c.trim()).filter(c => c !== '');
-                        if (cells.some(c => c.includes('---'))) return null;
-                        const isHeader = idx === 0 || data.aiReport.split('\n')[idx - 1]?.startsWith('#') || idx < 4;
-                        return (
-                          <div key={idx} className={`grid grid-cols-4 gap-2 py-2 px-3 border-b border-charcoal/5 dark:border-white/5 text-xs ${isHeader ? 'font-bold bg-charcoal/5 dark:bg-white/3' : ''}`}>
-                            {cells.map((c, cIdx) => <span key={cIdx} className="truncate">{c}</span>)}
-                          </div>
-                        );
-                      }
-                      if (line.trim() === '') return <div key={idx} className="h-2" />;
-                      
-                      const parts = line.split('**');
-                      return (
-                        <p key={idx} className="mb-2">
-                          {parts.map((p, pIdx) => pIdx % 2 === 1 ? <strong key={pIdx} className="font-semibold text-warmAmber">{p}</strong> : p)}
-                        </p>
                       );
                     })}
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center py-20 text-center space-y-4 select-none">
-                    <Sparkles className="w-10 h-10 text-warmAmber/40" />
-                    <div>
-                      <p className="text-sm font-sans font-bold text-charcoal dark:text-white">No Report Generated</p>
-                      <p className="text-xs font-sans text-charcoalMuted dark:text-gray-500 mt-1 max-w-sm">Run performance diagnostics to check academic trends, detect stress drops, and extrapolate predictions.</p>
-                    </div>
-                    <button
-                      onClick={handleGenerateReport}
-                      className="px-4 py-2 bg-charcoal text-white hover:opacity-90 dark:bg-white dark:text-black rounded-lg text-xs font-sans font-bold transition-all cursor-pointer shadow-sm"
-                    >
-                      Analyze Now
-                    </button>
-                  </div>
-                )}
+
+                    {data.subjects.length > 0 && (
+                      <tr className="bg-[#151618] font-semibold">
+                        <td className="p-3 text-[#E8E5DE] text-[11px] uppercase tracking-wider">
+                          {columnLabel} Average
+                        </td>
+                        {data.milestones.map((_, mIdx) => {
+                          const validMarks = data.subjects
+                            .map((s) => s.marks[mIdx])
+                            .filter((val) => val !== undefined && !isNaN(val));
+                          const average =
+                            validMarks.length > 0
+                              ? Math.round(validMarks.reduce((a, b) => a + b, 0) / validMarks.length)
+                              : 0;
+                          return (
+                            <td key={`avg-${mIdx}`} className="p-3 text-center font-mono text-[#E8E5DE]">
+                              {formatValue(average)}
+                            </td>
+                          );
+                        })}
+                        {showBenchmark && (
+                          <td className="p-3 text-center font-mono text-[#C5A46D]">
+                            {formatValue(
+                              Math.round(
+                                data.subjects.reduce((sum, s) => sum + s.classAverage, 0) / data.subjects.length
+                              )
+                            )}
+                          </td>
+                        )}
+                        <td className="p-3" />
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
-            </motion.div>
-          )}
+            </div>
+          </div>
+        )}
 
-        </AnimatePresence>
+        {activeTab === 'report' && (
+          <div className="space-y-5 max-w-3xl mx-auto">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <div>
+                <h3 className="font-semibold text-base text-[#E8E5DE]">Performance Insight Report</h3>
+                <p className="text-xs text-[#A3A3A3] mt-0.5">
+                  Diagnostic analytics, trend evaluation, and period projections.
+                </p>
+              </div>
+              <div className="flex gap-2 select-none">
+                {data.aiReport && (
+                  <button
+                    onClick={() => {
+                      if (editingReport) {
+                        saveData({ ...data, aiReport: tempReport });
+                        setEditingReport(false);
+                      } else {
+                        setTempReport(data.aiReport);
+                        setEditingReport(true);
+                      }
+                    }}
+                    className="px-3.5 py-1.5 bg-[#1C1E20] border border-[#2B2E31] hover:border-[#C5A46D] text-xs font-medium text-[#E8E5DE] transition-colors cursor-pointer flex items-center gap-1.5"
+                  >
+                    {editingReport ? (
+                      <>
+                        <Save className="w-3.5 h-3.5 text-[#C5A46D]" /> Save
+                      </>
+                    ) : (
+                      'Edit Report'
+                    )}
+                  </button>
+                )}
+                <button
+                  onClick={handleGenerateReport}
+                  disabled={reportLoading}
+                  className="px-3.5 py-1.5 bg-[#C5A46D] hover:bg-[#D4B684] disabled:opacity-50 text-[#101112] text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  {reportLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  {data.aiReport ? 'Re-Analyze' : 'Generate Report'}
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-[#1C1E20] border border-[#2B2E31] p-6 min-h-[300px]">
+              {reportLoading ? (
+                <div className="flex flex-col items-center justify-center py-20 space-y-3">
+                  <RefreshCw className="w-6 h-6 text-[#C5A46D] animate-spin" />
+                  <p className="text-xs text-[#A3A3A3]">Evaluating trends and computing projections...</p>
+                </div>
+              ) : editingReport ? (
+                <textarea
+                  value={tempReport}
+                  onChange={(e) => setTempReport(e.target.value)}
+                  className="w-full min-h-[400px] text-xs font-mono p-4 border border-[#2B2E31] bg-[#101112] outline-none focus:border-[#C5A46D] text-[#E8E5DE]"
+                />
+              ) : data.aiReport ? (
+                <div className="max-w-none text-sm leading-relaxed text-[#E8E5DE]">
+                  {data.aiReport.split('\n').map((line, idx) => {
+                    if (line.startsWith('# ')) {
+                      return (
+                        <h1 key={idx} className="text-xl font-semibold border-b border-[#2B2E31] pb-2 mb-4 mt-4 text-[#E8E5DE]">
+                          {line.slice(2)}
+                        </h1>
+                      );
+                    }
+                    if (line.startsWith('## ')) {
+                      return (
+                        <h2 key={idx} className="text-sm font-semibold uppercase tracking-wider mb-2.5 mt-6 text-[#C5A46D]">
+                          {line.slice(3)}
+                        </h2>
+                      );
+                    }
+                    if (line.startsWith('### ')) {
+                      return (
+                        <h3 key={idx} className="text-sm font-semibold mb-2 mt-4 text-[#E8E5DE]">
+                          {line.slice(4)}
+                        </h3>
+                      );
+                    }
+                    if (line.startsWith('* ') || line.startsWith('- ')) {
+                      const cleanLine = line.slice(2);
+                      const parts = cleanLine.split('**');
+                      return (
+                        <li key={idx} className="ml-4 list-disc mb-1.5 text-xs text-[#E8E5DE]">
+                          {parts.map((p, pIdx) =>
+                            pIdx % 2 === 1 ? (
+                              <strong key={pIdx} className="font-semibold text-[#C5A46D]">
+                                {p}
+                              </strong>
+                            ) : (
+                              p
+                            )
+                          )}
+                        </li>
+                      );
+                    }
+                    if (line.startsWith('|')) {
+                      const cells = line
+                        .split('|')
+                        .map((c) => c.trim())
+                        .filter((c) => c !== '');
+                      if (cells.some((c) => c.includes('---'))) return null;
+                      const isHeader = idx === 0 || data.aiReport.split('\n')[idx - 1]?.startsWith('#') || idx < 4;
+                      return (
+                        <div
+                          key={idx}
+                          className={`grid grid-cols-4 gap-2 py-2 px-3 border-b border-[#2B2E31] text-xs ${
+                            isHeader ? 'font-semibold bg-[#151618] text-[#C5A46D]' : 'text-[#E8E5DE]'
+                          }`}
+                        >
+                          {cells.map((c, cIdx) => (
+                            <span key={cIdx} className="truncate">
+                              {c}
+                            </span>
+                          ))}
+                        </div>
+                      );
+                    }
+                    if (line.trim() === '') return <div key={idx} className="h-2" />;
+
+                    const parts = line.split('**');
+                    return (
+                      <p key={idx} className="mb-2 text-xs text-[#E8E5DE]">
+                        {parts.map((p, pIdx) =>
+                          pIdx % 2 === 1 ? (
+                            <strong key={pIdx} className="font-semibold text-[#C5A46D]">
+                              {p}
+                            </strong>
+                          ) : (
+                            p
+                          )
+                        )}
+                      </p>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-20 text-center space-y-4 select-none">
+                  <Sparkles className="w-8 h-8 text-[#C5A46D]/50" />
+                  <div>
+                    <p className="text-sm font-semibold text-[#E8E5DE]">No Report Generated</p>
+                    <p className="text-xs text-[#A3A3A3] mt-1 max-w-sm">
+                      Run diagnostics to evaluate metric trajectories and project upcoming intervals.
+                    </p>
+                  </div>
+                  <button
+                    onClick={handleGenerateReport}
+                    className="px-4 py-2 bg-[#C5A46D] text-[#101112] hover:bg-[#D4B684] text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                  >
+                    Analyze Now
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
-
     </div>
   );
 };

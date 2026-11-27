@@ -1,33 +1,29 @@
 import { useState, useEffect } from 'react';
-import { Sidebar } from './components/Sidebar';
+import { Sidebar, type SubFilterType } from './components/Sidebar';
 import { NoteEditor } from './components/NoteEditor';
 import { LockScreen } from './components/LockScreen';
 import { DrawingCanvas } from './components/DrawingCanvas';
 import { EmptyState } from './components/EmptyState';
 import { Dashboard } from './components/Dashboard';
 import { type Note, type Category, type SortOption } from './types';
-import { Plus, ArrowRight, Menu, X, Trash2 } from 'lucide-react';
+import { Plus, Menu, X, Trash2, FileText, Table, TrendingUp, DollarSign, CheckCircle } from 'lucide-react';
 import { BasicDetails } from './components/BasicDetails';
 import { AutoBriefings } from './components/AutoBriefings';
 
-// Mock Initial Categories (starts empty by default)
 const INITIAL_CATEGORIES: Category[] = [];
-
-// Initial empty notes database
 const INITIAL_NOTES: Note[] = [];
 
 function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [hasStarted, setHasStarted] = useState(false);
 
   const [darkMode, setDarkMode] = useState(() => {
-    return localStorage.getItem('aura_dark_mode') === 'true';
+    const stored = localStorage.getItem('aura_dark_mode');
+    return stored === null ? true : stored === 'true';
   });
 
-  // Prevent browser back from exiting the app, routing back to home page dashboard instead
   useEffect(() => {
     window.history.pushState({ page: 'home' }, '');
-    
+
     const handlePopState = () => {
       window.history.pushState({ page: 'home' }, '');
       setSelectedSubFilter('none');
@@ -40,7 +36,11 @@ function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Developer Portal states for Welcome / Starting page
+  // Developer Portal & Feedback Modals
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [feedbackText, setFeedbackText] = useState('');
+  const [feedbackSaved, setFeedbackSaved] = useState(false);
+
   const [showDevLoginWelcome, setShowDevLoginWelcome] = useState(false);
   const [showDevPortalWelcome, setShowDevPortalWelcome] = useState(false);
   const [devUserWelcome, setDevUserWelcome] = useState('');
@@ -56,7 +56,7 @@ function App() {
     if (saved) {
       try {
         setFeedbacksWelcome(JSON.parse(saved));
-      } catch (e) {
+      } catch {
         setFeedbacksWelcome([]);
       }
     } else {
@@ -69,6 +69,26 @@ function App() {
       loadFeedbacksWelcome();
     }
   }, [showDevPortalWelcome]);
+
+  const handleFeedbackSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!feedbackText.trim()) return;
+
+    const existing = localStorage.getItem('antigravity_web_feedback');
+    const list = existing ? JSON.parse(existing) : [];
+    list.push({
+      id: 'fb-' + Date.now(),
+      text: feedbackText,
+      timestamp: new Date().toISOString(),
+    });
+    localStorage.setItem('antigravity_web_feedback', JSON.stringify(list));
+    setFeedbackText('');
+    setFeedbackSaved(true);
+    setTimeout(() => {
+      setFeedbackSaved(false);
+      setShowFeedbackModal(false);
+    }, 1200);
+  };
 
   const handleDevLoginSubmitWelcome = (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,8 +130,6 @@ function App() {
     setFeedbacksWelcome([]);
   };
 
-
-
   const [notes, setNotes] = useState<Note[]>(() => {
     const saved = localStorage.getItem('aura_notes_list_v3');
     const initialNotes: Note[] = saved ? JSON.parse(saved) : INITIAL_NOTES;
@@ -123,9 +141,7 @@ function App() {
     });
   });
 
-  const [viewMode, setViewMode] = useState<'welcome' | 'home' | 'editor'>(() => {
-    return 'home';
-  });
+  const [viewMode, setViewMode] = useState<'home' | 'editor'>('home');
 
   const [categories, setCategories] = useState<Category[]>(() => {
     const saved = localStorage.getItem('aura_categories_list_v3');
@@ -134,13 +150,13 @@ function App() {
   });
 
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
-  const [selectedSubFilter, setSelectedSubFilter] = useState<'none' | 'archive' | 'locked' | 'deleted' | 'tracker' | 'expense' | 'details' | 'briefings'>('none');
+  const [selectedSubFilter, setSelectedSubFilter] = useState<SubFilterType>('none');
   const [selectedNoteId, setSelectedNoteId] = useState<string>(() => {
-    const active = notes.filter(n => !n.deleted && !n.archived);
+    const active = notes.filter((n) => !n.deleted && !n.archived);
     return active.length > 0 ? active[0].id : '';
   });
   const [searchQuery, setSearchQuery] = useState<string>('');
-  
+
   const [sortBy, setSortBy] = useState<SortOption>(() => {
     const saved = localStorage.getItem('aura_sort_by');
     return (saved as SortOption) || 'updated-desc';
@@ -149,20 +165,15 @@ function App() {
   useEffect(() => {
     localStorage.setItem('aura_sort_by', sortBy);
   }, [sortBy]);
-  
-  // Security locks state
-  // Security locks state
+
   const [lockedNoteToUnlock, setLockedNoteToUnlock] = useState<Note | null>(null);
   const [setupPasscodeNoteId, setSetupPasscodeNoteId] = useState<string | null>(null);
   const [unlockedNoteIds, setUnlockedNoteIds] = useState<string[]>([]);
   const [lockedNoteToRemoveLock, setLockedNoteToRemoveLock] = useState<string | null>(null);
   const [lockedNoteToDelete, setLockedNoteToDelete] = useState<string | null>(null);
   const [showCreateNoteTypeModal, setShowCreateNoteTypeModal] = useState<boolean>(false);
-
-  // Drawing Canvas modal state
   const [drawingOpen, setDrawingOpen] = useState<boolean>(false);
 
-  // Sync state to local storage
   useEffect(() => {
     localStorage.setItem('aura_notes_list_v3', JSON.stringify(notes));
   }, [notes]);
@@ -175,19 +186,12 @@ function App() {
     localStorage.setItem('aura_categories_list_v3', JSON.stringify(categories));
   }, [categories]);
 
-  // Sync dark mode class with HTML document root
   useEffect(() => {
     const root = window.document.documentElement;
-    if (darkMode) {
-      root.classList.add('dark');
-      localStorage.setItem('aura_dark_mode', 'true');
-    } else {
-      root.classList.remove('dark');
-      localStorage.setItem('aura_dark_mode', 'false');
-    }
+    root.classList.add('dark');
+    localStorage.setItem('aura_dark_mode', darkMode ? 'true' : 'false');
   }, [darkMode]);
 
-  // Handle Note selection with Lock screen boundary check
   const handleSelectNote = (note: Note): boolean => {
     if (note.locked && !unlockedNoteIds.includes(note.id)) {
       setLockedNoteToUnlock(note);
@@ -207,14 +211,10 @@ function App() {
     }
   };
 
-  // Update note details
   const handleUpdateNote = (updatedNote: Note) => {
-    setNotes((prevNotes) =>
-      prevNotes.map((n) => (n.id === updatedNote.id ? updatedNote : n))
-    );
+    setNotes((prevNotes) => prevNotes.map((n) => (n.id === updatedNote.id ? updatedNote : n)));
   };
 
-  // Toggle Pinned
   const handlePinNote = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setNotes((prevNotes) =>
@@ -222,13 +222,11 @@ function App() {
     );
   };
 
-  // Delete note / Trash / Permanent
   const handleDeleteNote = (id: string) => {
     const note = notes.find((n) => n.id === id);
     if (!note) return;
 
     if (note.locked) {
-      // Require password before deleting
       setLockedNoteToDelete(id);
       return;
     }
@@ -241,43 +239,35 @@ function App() {
     if (!note) return;
 
     if (note.deleted) {
-      // Permanent delete
       const updatedNotes = notes.filter((n) => n.id !== id);
       setNotes(updatedNotes);
-      
-      // Auto select next note
       const remaining = updatedNotes.filter((n) => n.deleted);
       setSelectedNoteId(remaining.length > 0 ? remaining[0].id : '');
     } else {
-      // Move to trash
       const updatedNotes = notes.map((n) =>
         n.id === id ? { ...n, deleted: true, pinned: false, archived: false, updatedAt: new Date().toISOString() } : n
       );
       setNotes(updatedNotes);
-      
-      // Auto select next active note
       const remaining = updatedNotes.filter((n) => !n.deleted && !n.archived);
       setSelectedNoteId(remaining.length > 0 ? remaining[0].id : '');
     }
-    
-    // Redirect to home page
+
     setViewMode('home');
   };
 
-  // Automatically delete notes that have no title and no text content
   const cleanUpEmptyNotes = (excludeCurrentId?: string) => {
     setNotes((prevNotes) => {
       const updated = prevNotes.filter((note) => {
         if (excludeCurrentId && note.id === excludeCurrentId) {
           return true;
         }
-        
+
         const isTitleEmpty = !note.title || note.title.trim() === '';
-        
+
         let isContentEmpty = false;
         if (!note.type || note.type === 'note' || note.type === 'document') {
           const cleanText = note.content.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
-          isContentEmpty = cleanText === '';
+          isContentEmpty = cleanText === '' && !note.image && !note.drawing && (!note.checklist || note.checklist.length === 0);
         } else if (note.type === 'sheet') {
           try {
             const parsed = JSON.parse(note.content);
@@ -309,9 +299,8 @@ function App() {
         return true;
       });
 
-      // Update selectedNoteId if it was deleted
-      if (selectedNoteId && !updated.some(n => n.id === selectedNoteId)) {
-        const remaining = updated.filter(n => !n.deleted && !n.archived);
+      if (selectedNoteId && !updated.some((n) => n.id === selectedNoteId)) {
+        const remaining = updated.filter((n) => !n.deleted && !n.archived);
         setSelectedNoteId(remaining.length > 0 ? remaining[0].id : '');
       }
 
@@ -319,7 +308,6 @@ function App() {
     });
   };
 
-  // Restore note from Trash
   const handleRestoreNote = (id: string) => {
     const updatedNotes = notes.map((n) =>
       n.id === id ? { ...n, deleted: false, updatedAt: new Date().toISOString() } : n
@@ -329,7 +317,6 @@ function App() {
     setSelectedSubFilter('none');
   };
 
-  // Archive note
   const handleArchiveNote = (id: string) => {
     const note = notes.find((n) => n.id === id);
     if (!note) return;
@@ -341,21 +328,19 @@ function App() {
     setNotes(updatedNotes);
 
     if (isArchived) {
-      // Select next active note
       const remaining = updatedNotes.filter((n) => !n.deleted && !n.archived);
       setSelectedNoteId(remaining.length > 0 ? remaining[0].id : '');
     }
   };
 
-  // Batch actions to prevent React batching state race conditions
   const handleBatchDelete = (ids: string[]) => {
     setNotes((prevNotes) => {
-      const firstNote = prevNotes.find(n => ids.includes(n.id));
+      const firstNote = prevNotes.find((n) => ids.includes(n.id));
       if (!firstNote) return prevNotes;
       if (firstNote.deleted) {
-        return prevNotes.filter(n => !ids.includes(n.id));
+        return prevNotes.filter((n) => !ids.includes(n.id));
       } else {
-        return prevNotes.map(n =>
+        return prevNotes.map((n) =>
           ids.includes(n.id) ? { ...n, deleted: true, pinned: false, archived: false, updatedAt: new Date().toISOString() } : n
         );
       }
@@ -364,7 +349,7 @@ function App() {
 
   const handleBatchArchive = (ids: string[], archiveState: boolean) => {
     setNotes((prevNotes) =>
-      prevNotes.map(n =>
+      prevNotes.map((n) =>
         ids.includes(n.id) ? { ...n, archived: archiveState, pinned: false, updatedAt: new Date().toISOString() } : n
       )
     );
@@ -372,43 +357,33 @@ function App() {
 
   const handleBatchPin = (ids: string[], pinState: boolean) => {
     setNotes((prevNotes) =>
-      prevNotes.map(n =>
-        ids.includes(n.id) ? { ...n, pinned: pinState, updatedAt: new Date().toISOString() } : n
-      )
+      prevNotes.map((n) => (ids.includes(n.id) ? { ...n, pinned: pinState, updatedAt: new Date().toISOString() } : n))
     );
   };
 
   const handleBatchLock = (ids: string[]) => {
     setNotes((prevNotes) =>
-      prevNotes.map(n =>
-        ids.includes(n.id) ? { ...n, locked: !n.locked, updatedAt: new Date().toISOString() } : n
-      )
+      prevNotes.map((n) => (ids.includes(n.id) ? { ...n, locked: !n.locked, updatedAt: new Date().toISOString() } : n))
     );
   };
 
   const handleBatchRestore = (ids: string[]) => {
     setNotes((prevNotes) =>
-      prevNotes.map(n =>
-        ids.includes(n.id) ? { ...n, deleted: false, updatedAt: new Date().toISOString() } : n
-      )
+      prevNotes.map((n) => (ids.includes(n.id) ? { ...n, deleted: false, updatedAt: new Date().toISOString() } : n))
     );
   };
 
-  // Lock Note / Toggle Lock passcode status
   const handleToggleLock = (id: string) => {
-    const note = notes.find(n => n.id === id);
+    const note = notes.find((n) => n.id === id);
     if (!note) return;
 
     if (note.locked) {
-      // Require passcode to unlock (remove passcode protection)
       setLockedNoteToRemoveLock(id);
     } else {
-      // Ask to set passcode
       setSetupPasscodeNoteId(id);
     }
   };
 
-  // Toggle Hide note status (puts in locked folder menu)
   const handleToggleHideNote = (id: string) => {
     setNotes((prevNotes) =>
       prevNotes.map((n) => {
@@ -420,7 +395,6 @@ function App() {
     );
   };
 
-  // Reorder notes by swapping positions in customIndex mapping
   const handleReorderNotes = (draggedId: string, targetId: string) => {
     setNotes((prevNotes) => {
       const draggedIndex = prevNotes.findIndex((n) => n.id === draggedId);
@@ -431,7 +405,6 @@ function App() {
       const [removed] = reordered.splice(draggedIndex, 1);
       reordered.splice(targetIndex, 0, removed);
 
-      // Reassign customIndex for ALL notes to match their new array order
       return reordered.map((note, idx) => ({
         ...note,
         customIndex: idx,
@@ -454,8 +427,6 @@ function App() {
     }
   };
 
-
-  // Create Note
   const handleCreateNote = (type: 'note' | 'document' | 'sheet' | 'tracker' | 'expense' = 'note') => {
     cleanUpEmptyNotes();
     const minIndex = notes.length > 0 ? Math.min(...notes.map((n) => n.customIndex ?? 0)) : 0;
@@ -474,20 +445,20 @@ function App() {
       initialContent = JSON.stringify({
         milestones: [],
         subjects: [],
-        aiReport: "",
-        rowLabel: "Metric",
-        columnLabel: "Interval",
-        benchmarkLabel: "Target",
-        unit: "%",
+        aiReport: '',
+        rowLabel: 'Metric',
+        columnLabel: 'Interval',
+        benchmarkLabel: 'Target',
+        unit: '%',
         showBenchmark: true,
-        showGrades: false
+        showGrades: false,
       });
     } else if (type === 'expense') {
       initialTitle = 'Monthly Expenses';
       initialContent = JSON.stringify({
         transactions: [],
         categories: ['Salary', 'Rent', 'Food', 'Entertainment'],
-        aiReport: ""
+        aiReport: '',
       });
     }
 
@@ -502,7 +473,7 @@ function App() {
       locked: false,
       archived: false,
       deleted: false,
-      customIndex: minIndex - 1, // Place at the very top of custom sort
+      customIndex: minIndex - 1,
     };
     setNotes((prev) => [newNote, ...prev]);
     setSelectedNoteId(newNote.id);
@@ -511,26 +482,28 @@ function App() {
   };
 
   const handleCreateCategory = (name: string) => {
+    const id = name.toLowerCase().replace(/\s+/g, '-');
+    if (categories.some((c) => c.id === id)) return;
     const newCat: Category = {
-      id: name.toLowerCase().replace(/\s+/g, '-'),
-      name: name,
+      id,
+      name,
       icon: 'Folder',
-      isDefault: false
+      isDefault: false,
     };
-    setCategories(prev => [...prev, newCat]);
+    setCategories((prev) => [...prev, newCat]);
   };
 
   const handleUpdateNoteCategory = (noteId: string, categoryId: string | undefined) => {
-    setNotes(prev => prev.map(n => n.id === noteId ? { ...n, categoryId, updatedAt: new Date().toISOString() } : n));
+    setNotes((prev) =>
+      prev.map((n) => (n.id === noteId ? { ...n, categoryId, updatedAt: new Date().toISOString() } : n))
+    );
   };
 
-  // Filter and sort notes
   const getFilteredNotes = () => {
     if (selectedSubFilter === 'details' || selectedSubFilter === 'briefings') {
       return [];
     }
     const filtered = notes.filter((note) => {
-      // 1. Sub-filter tab checks (Trash, Archived, Locked)
       if (selectedSubFilter === 'deleted') {
         if (!note.deleted) return false;
       } else if (selectedSubFilter === 'archive') {
@@ -542,16 +515,12 @@ function App() {
       } else if (selectedSubFilter === 'expense') {
         if (note.type !== 'expense' || note.deleted || note.archived) return false;
       } else {
-        // Standard view: filter out deleted, archived, and hidden notes
         if (note.deleted || note.archived || note.hidden) return false;
-        
-        // Category check
         if (selectedCategoryId !== 'all' && note.categoryId !== selectedCategoryId) {
           return false;
         }
       }
 
-      // 2. Search query check
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
         const matchTitle = note.title.toLowerCase().includes(query);
@@ -562,7 +531,6 @@ function App() {
       return true;
     });
 
-    // Sort notes according to preference
     return [...filtered].sort((a, b) => {
       if (sortBy === 'updated-desc') {
         return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
@@ -585,10 +553,8 @@ function App() {
     });
   };
 
-  // Global keyboard navigation & shortcuts listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // 1. Global Navigation/Action Shortcuts (even when typing, if Alt key or Cmd key is held)
       if (e.altKey) {
         if (e.key.toLowerCase() === 'n') {
           e.preventDefault();
@@ -599,23 +565,20 @@ function App() {
           setViewMode('home');
         } else if (e.key.toLowerCase() === 'd') {
           e.preventDefault();
-          setDarkMode(prev => !prev);
+          setDarkMode((prev) => !prev);
         } else if (e.key.toLowerCase() === 's') {
           e.preventDefault();
-          setIsSidebarOpen(prev => !prev);
+          setIsSidebarOpen((prev) => !prev);
         }
       }
 
-      // 2. Global search shortcut Ctrl+K / Cmd+K
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setViewMode('home');
-        
-        // Find and click search button to make sure it's active
+        setSelectedSubFilter('none');
+
         const searchBtn = document.getElementById('search-toggle-btn');
-        if (searchBtn) {
-          searchBtn.click();
-        }
+        if (searchBtn) searchBtn.click();
         setTimeout(() => {
           const searchInput = document.getElementById('dashboard-search-input');
           if (searchInput) {
@@ -625,12 +588,13 @@ function App() {
         }, 50);
       }
 
-      // 3. Escape key (closes sidebar, drawing, etc.)
       if (e.key === 'Escape') {
         setIsSidebarOpen(false);
         setSetupPasscodeNoteId(null);
         setLockedNoteToUnlock(null);
         setDrawingOpen(false);
+        setShowCreateNoteTypeModal(false);
+        setShowFeedbackModal(false);
       }
     };
 
@@ -638,235 +602,96 @@ function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedCategoryId]);
 
-
-
   const filteredNotes = getFilteredNotes();
   const activeNote = notes.find((n) => n.id === selectedNoteId) || null;
 
-
-
-  if (!hasStarted) {
-    return (
-      <div className={`min-h-screen w-full font-sans transition-colors duration-300 flex flex-col ${darkMode ? 'bg-[#121212] text-zinc-100 dark' : 'bg-gray-50 text-gray-900'}`}>
-        
-        {/* Navigation Bar */}
-        <nav className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-[#2a2a2a] shrink-0">
-          <div /> {/* Left empty */}
-          <button
-            onClick={() => {
-              if (isDevLoggedWelcome) {
-                setShowDevPortalWelcome(true);
-              } else {
-                setShowDevLoginWelcome(true);
-              }
-            }}
-            className="px-3 py-1.5 border border-gray-300 dark:border-white/15 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-white/5 transition-all cursor-pointer rounded-xl text-[10px] font-sans font-bold flex items-center gap-1 uppercase tracking-wide"
-            title="Developer Portal"
-          >
-            <span>👨‍💻 Dev Portal</span>
-          </button>
-        </nav>
-
-        {/* Content Body */}
-        <div className="flex-1 flex items-center justify-center p-6 overflow-hidden">
-          <main className="flex flex-col items-center justify-center text-center max-w-2xl">
-            <h1 className="text-5xl md:text-6xl font-bold tracking-tight mb-6 leading-tight">
-              Your thoughts, <br className="hidden md:block" /> beautifully organized.
-            </h1>
-            <p className="text-lg md:text-xl mb-10 text-gray-500 dark:text-zinc-400">
-              A minimalist workspace for your notes, ideas, and tasks.
-            </p>
-            <button
-              onClick={() => setHasStarted(true)}
-              className="flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-transform hover:scale-105 active:scale-95 bg-gray-900 text-white hover:bg-gray-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white cursor-pointer shadow-lg"
-            >
-              Get Started <ArrowRight className="w-5 h-5" />
-            </button>
-          </main>
-        </div>
-
-        {/* ── Developer Login Modal (Welcome Page) ── */}
-        {showDevLoginWelcome && (
-          <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 select-none">
-            <div className="w-full max-w-sm bg-white dark:bg-[#1E1E1E] border border-charcoal/20 dark:border-white/10 rounded-3xl p-6 space-y-4 shadow-2xl">
-              <div className="flex items-center justify-between pb-3 border-b border-charcoal/10 dark:border-white/5">
-                <h4 className="text-sm font-bold text-charcoal dark:text-white font-serif">Developer Portal Login</h4>
-                <button
-                  type="button"
-                  onClick={() => { setShowDevLoginWelcome(false); setDevLoginErrorWelcome(''); }}
-                  className="text-gray-400 hover:text-gray-600 dark:hover:text-white"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <form onSubmit={handleDevLoginSubmitWelcome} className="space-y-4 text-xs">
-                {devLoginErrorWelcome && (
-                  <div className="p-2.5 bg-rose-500/10 text-rose-500 border border-rose-500/20 rounded-xl text-[10px] font-semibold">
-                    {devLoginErrorWelcome}
-                  </div>
-                )}
-                <div className="space-y-1">
-                  <label className="text-gray-500 dark:text-zinc-400 font-bold uppercase text-[9px]">Developer ID</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Enter your developer ID"
-                    value={devUserWelcome}
-                    onChange={e => setDevUserWelcome(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-gray-300 dark:border-white/10 bg-white dark:bg-[#151515] text-charcoal dark:text-white outline-none"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-gray-500 dark:text-zinc-400 font-bold uppercase text-[9px]">Password</label>
-                  <input
-                    type="password"
-                    required
-                    placeholder="Enter your password"
-                    value={devPassWelcome}
-                    onChange={e => setDevPassWelcome(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-gray-300 dark:border-white/10 bg-white dark:bg-[#151515] text-charcoal dark:text-white outline-none"
-                  />
-                </div>
-                <div className="flex gap-2 justify-end pt-2">
-                  <button
-                    type="button"
-                    onClick={() => { setShowDevLoginWelcome(false); setDevLoginErrorWelcome(''); }}
-                    className="px-4 py-2 bg-gray-100 dark:bg-white/5 text-gray-700 dark:text-zinc-300 rounded-xl hover:bg-gray-200 transition-all cursor-pointer font-bold"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2 bg-gray-900 dark:bg-zinc-100 text-white dark:text-zinc-950 rounded-xl font-bold hover:scale-105 active:scale-95 transition-all cursor-pointer"
-                  >
-                    Login
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-
-        {/* ── Developer Feedback Portal Modal (Welcome Page) ── */}
-        {showDevPortalWelcome && (
-          <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-            <div className="w-full max-w-2xl bg-white dark:bg-[#1E1E1E] border border-charcoal/20 dark:border-white/10 rounded-3xl p-6 space-y-4 shadow-2xl flex flex-col max-h-[85vh]">
-              <div className="flex items-center justify-between pb-3 border-b border-charcoal/10 dark:border-white/5 shrink-0">
-                <div>
-                  <h4 className="text-sm font-bold text-charcoal dark:text-white font-serif">Developer Feedback Portal</h4>
-                  <p className="text-[10px] text-gray-500 dark:text-zinc-400 mt-0.5">View and manage feedback submitted by users.</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleClearAllWelcome}
-                    disabled={feedbacksWelcome.length === 0}
-                    className="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/15 disabled:opacity-50 text-rose-500 border border-rose-500/20 rounded-xl text-[10px] font-sans font-bold transition-all cursor-pointer"
-                  >
-                    Clear All
-                  </button>
-                  <button
-                    onClick={handleDevLogoutWelcome}
-                    className="px-3 py-1.5 bg-gray-100 dark:bg-white/5 hover:bg-gray-200 text-gray-700 dark:text-zinc-300 border border-gray-300 dark:border-white/10 rounded-xl text-[10px] font-sans font-bold transition-all cursor-pointer"
-                  >
-                    Logout
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowDevPortalWelcome(false)}
-                    className="text-gray-400 hover:text-gray-600 dark:hover:text-white"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Feedbacks Grid List */}
-              <div className="flex-1 overflow-y-auto space-y-3 pr-1 py-2 text-left">
-                {feedbacksWelcome.length === 0 ? (
-                  <div className="text-center py-12 text-gray-400 dark:text-zinc-500 text-xs">
-                    No feedback received yet.
-                  </div>
-                ) : (
-                  feedbacksWelcome.map((fb) => (
-                    <div key={fb.id} className="p-4 bg-gray-100 dark:bg-[#151515] border border-gray-200 dark:border-white/5 rounded-2xl flex justify-between items-start gap-4">
-                      <div className="space-y-1.5">
-                        <p className="text-xs text-gray-800 dark:text-zinc-200 font-sans leading-relaxed whitespace-pre-wrap">{fb.text}</p>
-                        <span className="text-[9px] text-gray-400 dark:text-zinc-500 font-medium block">
-                          Submitted: {new Date(fb.timestamp).toLocaleString()}
-                        </span>
-                      </div>
-                      <button
-                        onClick={() => handleDeleteFeedbackWelcome(fb.id)}
-                        className="p-1.5 hover:bg-rose-500/10 rounded-xl text-gray-400 hover:text-rose-500 transition-colors shrink-0"
-                        title="Delete Feedback"
-                      >
-                        <Trash2 className="w-3.5 h-3.5 text-gray-500" />
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-      </div>
-    );
-  }
+  const sidebarProps = {
+    selectedSubFilter,
+    selectedCategoryId,
+    categories,
+    notes,
+    onSelectCategory: (id: string) => {
+      setSelectedCategoryId(id);
+      setSelectedSubFilter('none');
+      setIsSidebarOpen(false);
+      setUnlockedNoteIds([]);
+      setViewMode('home');
+      cleanUpEmptyNotes();
+    },
+    onSelectSubFilter: (filter: SubFilterType) => {
+      setSelectedSubFilter(filter);
+      setSelectedCategoryId('all');
+      setIsSidebarOpen(false);
+      setUnlockedNoteIds([]);
+      setViewMode('home');
+      cleanUpEmptyNotes();
+    },
+    onCreateCategory: handleCreateCategory,
+    onCreateNew: () => {
+      setIsSidebarOpen(false);
+      setShowCreateNoteTypeModal(true);
+    },
+    onOpenFeedback: () => {
+      setIsSidebarOpen(false);
+      setShowFeedbackModal(true);
+    },
+    onOpenDevPortal: () => {
+      setIsSidebarOpen(false);
+      if (isDevLoggedWelcome) {
+        setShowDevPortalWelcome(true);
+      } else {
+        setShowDevLoginWelcome(true);
+      }
+    },
+  };
 
   return (
-    <div className="w-full h-full flex flex-col bg-warmBg transition-colors duration-200 overflow-hidden relative">
-      
-      {/* Sliding Sidebar Drawer Overlay (fixed on top of layout) */}
-      <div className={`fixed inset-0 bg-black/25 z-40 transition-opacity duration-200 ${
-        isSidebarOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-      }`} onClick={() => setIsSidebarOpen(false)} />
-      
-      <div className={`fixed top-0 bottom-0 left-0 z-50 transition-transform duration-300 transform ${
-        isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
-      } w-80 h-full p-4`}>
-        <Sidebar
-          selectedSubFilter={selectedSubFilter}
-          onSelectCategory={(id) => {
-            setSelectedCategoryId(id);
-            setSelectedSubFilter('none');
-            setIsSidebarOpen(false);
-            setUnlockedNoteIds([]);
-            setViewMode('home');
-            cleanUpEmptyNotes();
-          }}
-          onSelectSubFilter={(filter) => {
-            setSelectedSubFilter(filter);
-            setSelectedCategoryId('all');
-            setIsSidebarOpen(false);
-            setUnlockedNoteIds([]);
-            setViewMode('home');
-            cleanUpEmptyNotes();
-          }}
-        />
+    <div className="w-full h-full flex bg-[#101112] text-[#E8E5DE] overflow-hidden relative">
+      {/* Persistent Desktop Left Sidebar */}
+      <div className="hidden md:flex h-full shrink-0">
+        <Sidebar {...sidebarProps} />
       </div>
 
-      <div className="relative z-10 w-full h-full flex flex-col overflow-hidden">
+      {/* Mobile Drawer Sidebar */}
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-[#101112]/80 z-40 md:hidden"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+      <div
+        className={`fixed top-0 bottom-0 left-0 z-50 md:hidden transition-transform duration-200 transform ${
+          isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        } w-72 h-full`}
+      >
+        <Sidebar {...sidebarProps} onCloseMobile={() => setIsSidebarOpen(false)} />
+      </div>
+
+      {/* Main Content Workspace */}
+      <div className="relative z-10 flex-1 h-full flex flex-col overflow-hidden min-w-0">
         {selectedSubFilter === 'details' ? (
-          <div className="flex-1 flex flex-col overflow-hidden bg-creamCard dark:bg-[#121212]">
-            {/* Header row to allow toggle sidebar on mobile */}
-            <div className="p-4 border-b border-charcoal/10 dark:border-white/5 flex items-center gap-3 md:hidden shrink-0">
-              <button onClick={() => setIsSidebarOpen(true)} className="p-2 text-charcoal dark:text-white rounded-lg hover:bg-charcoal/5 dark:hover:bg-white/5">
-                <Menu className="w-5 h-5" />
+          <div className="flex-1 flex flex-col overflow-hidden bg-[#101112]">
+            <div className="px-4 py-2.5 border-b border-[#2B2E31] flex items-center gap-3 md:hidden shrink-0">
+              <button
+                onClick={() => setIsSidebarOpen(true)}
+                className="p-2 text-[#E8E5DE] border border-[#2B2E31] hover:border-[#C5A46D] cursor-pointer"
+              >
+                <Menu className="w-4 h-4" />
               </button>
-              <span className="font-bold text-sm text-charcoal dark:text-white">Menu</span>
+              <span className="font-semibold text-xs uppercase tracking-wider text-[#E8E5DE]">Navigation</span>
             </div>
             <BasicDetails darkMode={darkMode} onBackToHome={() => setSelectedSubFilter('none')} />
           </div>
         ) : selectedSubFilter === 'briefings' ? (
-          <div className="flex-1 flex flex-col overflow-hidden bg-creamCard dark:bg-[#121212]">
-            {/* Header row to allow toggle sidebar on mobile */}
-            <div className="p-4 border-b border-charcoal/10 dark:border-white/5 flex items-center gap-3 md:hidden shrink-0">
-              <button onClick={() => setIsSidebarOpen(true)} className="p-2 text-charcoal dark:text-white rounded-lg hover:bg-charcoal/5 dark:hover:bg-white/5">
-                <Menu className="w-5 h-5" />
+          <div className="flex-1 flex flex-col overflow-hidden bg-[#101112]">
+            <div className="px-4 py-2.5 border-b border-[#2B2E31] flex items-center gap-3 md:hidden shrink-0">
+              <button
+                onClick={() => setIsSidebarOpen(true)}
+                className="p-2 text-[#E8E5DE] border border-[#2B2E31] hover:border-[#C5A46D] cursor-pointer"
+              >
+                <Menu className="w-4 h-4" />
               </button>
-              <span className="font-bold text-sm text-charcoal dark:text-white">Menu</span>
+              <span className="font-semibold text-xs uppercase tracking-wider text-[#E8E5DE]">Navigation</span>
             </div>
             <AutoBriefings darkMode={darkMode} onBackToHome={() => setSelectedSubFilter('none')} />
           </div>
@@ -885,9 +710,7 @@ function App() {
                 setViewMode('editor');
               }
             }}
-            onCreateNote={() => {
-              setShowCreateNoteTypeModal(true);
-            }}
+            onCreateNote={() => setShowCreateNoteTypeModal(true)}
             onCreateNoteWithType={handleCreateNote}
             onPinNote={handlePinNote}
             onArchiveNote={handleArchiveNote}
@@ -910,8 +733,7 @@ function App() {
             onReorderNotes={handleReorderNotes}
           />
         ) : (
-          /* Note Editor Workspace container */
-          <div className="flex-1 h-full overflow-hidden flex flex-col border border-charcoal/25 bg-creamCard">
+          <div className="flex-1 h-full overflow-hidden flex flex-col bg-[#101112]">
             {activeNote && (!activeNote.locked || unlockedNoteIds.includes(activeNote.id)) ? (
               <NoteEditor
                 note={activeNote}
@@ -932,23 +754,21 @@ function App() {
                 categories={categories}
               />
             ) : activeNote && activeNote.locked ? (
-              <div className="flex-1 h-full flex flex-col items-center justify-center bg-creamCard p-8 text-center">
+              <div className="flex-1 h-full flex flex-col items-center justify-center bg-[#101112] p-8 text-center">
                 <EmptyState
-                  title="Note is Locked"
-                  description="Please unlock this note from the dashboard to view and edit its content."
+                  title="Document Locked"
+                  description="Unlock this document from the workspace list to view and edit its contents."
                   onActionClick={() => setViewMode('home')}
-                  actionText="Go to Dashboard"
+                  actionText="Return to Workspace"
                 />
               </div>
             ) : (
-              <div className="flex-1 h-full flex items-center justify-center bg-creamCard">
+              <div className="flex-1 h-full flex items-center justify-center bg-[#101112] p-8">
                 <EmptyState
-                  title="No Note Selected"
-                  description="Pick a note from the dashboard, or click the plus button to start writing your ideas."
-                  onActionClick={() => {
-                    setShowCreateNoteTypeModal(true);
-                  }}
-                  actionText="Create New Note"
+                  title="No Document Selected"
+                  description="Select a document from the workspace or create a new one to begin writing."
+                  onActionClick={() => setShowCreateNoteTypeModal(true)}
+                  actionText="Create Document"
                 />
               </div>
             )}
@@ -956,7 +776,7 @@ function App() {
         )}
       </div>
 
-      {/* Lock Passcode Modal overlay */}
+      {/* Lock Passcode Modal */}
       {lockedNoteToUnlock && (
         <LockScreen
           mode="enter"
@@ -966,13 +786,12 @@ function App() {
         />
       )}
 
-      {/* Remove Lock Passcode Modal overlay */}
+      {/* Remove Lock Passcode Modal */}
       {lockedNoteToRemoveLock && (
         <LockScreen
           mode="enter"
-          correctPasscode={notes.find(n => n.id === lockedNoteToRemoveLock)?.passcode || '1234'}
+          correctPasscode={notes.find((n) => n.id === lockedNoteToRemoveLock)?.passcode || '1234'}
           onUnlock={() => {
-            // Remove lock (unprotect note) and automatically unhide
             setNotes((prevNotes) =>
               prevNotes.map((n) => {
                 if (n.id === lockedNoteToRemoveLock) {
@@ -988,11 +807,11 @@ function App() {
         />
       )}
 
-      {/* Delete Locked Note Passcode Modal overlay */}
+      {/* Delete Locked Note Modal */}
       {lockedNoteToDelete && (
         <LockScreen
           mode="enter"
-          correctPasscode={notes.find(n => n.id === lockedNoteToDelete)?.passcode || '1234'}
+          correctPasscode={notes.find((n) => n.id === lockedNoteToDelete)?.passcode || '1234'}
           onUnlock={() => {
             executeDeleteNote(lockedNoteToDelete);
             setLockedNoteToDelete(null);
@@ -1001,7 +820,7 @@ function App() {
         />
       )}
 
-      {/* Set passcode Setup Modal overlay */}
+      {/* Set Passcode Setup Modal */}
       {setupPasscodeNoteId && (
         <LockScreen
           mode="setup"
@@ -1010,13 +829,13 @@ function App() {
         />
       )}
 
-      {/* Drawing Canvas overlay */}
+      {/* Drawing Canvas Modal */}
       {drawingOpen && activeNote && (
         <DrawingCanvas
           initialDrawing={activeNote.drawing}
           onSave={(dataUrl) => {
             if (activeNote.type === 'document') {
-              const imgHtml = `<p><img src="${dataUrl}" style="max-width: 100%; border-radius: 8px; margin: 12px 0;" /></p>`;
+              const imgHtml = `<p><img src="${dataUrl}" style="max-width: 100%; border-radius: 0px; margin: 12px 0; border: 1px solid #2B2E31;" /></p>`;
               handleUpdateNote({
                 ...activeNote,
                 content: activeNote.content + imgHtml,
@@ -1035,109 +854,262 @@ function App() {
         />
       )}
 
-      {/* Choice Modal: Create Note Type Selection */}
+      {/* Create New Workspace Type Modal */}
       {showCreateNoteTypeModal && (
-        <div className="fixed inset-0 z-50 bg-[#1A1A1A]/80 backdrop-blur-sm flex items-center justify-center p-6 text-white select-none">
-          <div className="bg-creamCard dark:bg-charcoalDarkCard border border-charcoal/25 dark:border-white/10 rounded-3xl shadow-2xl p-8 max-w-lg w-full text-charcoal dark:text-white">
-            <h3 className="text-xl font-serif font-bold text-center mb-1 text-charcoal dark:text-white">
-              Create New
-            </h3>
-            <p className="text-xs text-charcoalMuted dark:text-gray-400 text-center mb-6">
-              Choose the layout for your new workspace
-            </p>
-            
-            <div className="grid grid-cols-1 gap-4 mb-6">
-               <button
-                 onClick={() => {
-                   handleCreateNote('note');
-                   setShowCreateNoteTypeModal(false);
-                 }}
-                 className="flex items-center gap-4 p-4 rounded-2xl border border-charcoal/15 dark:border-white/5 hover:border-warmAmber/50 hover:bg-warmAmber/5 dark:hover:bg-warmAmber/5 transition-all text-left cursor-pointer group bg-white dark:bg-[#1E1E1E]"
-               >
-                 <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500 shrink-0">
-                   <Plus className="w-5 h-5" />
-                 </div>
-                 <h4 className="font-sans font-bold text-sm text-charcoal dark:text-white group-hover:text-warmAmber">
-                   Standard Note
-                 </h4>
-               </button>
-
-               <button
-                 onClick={() => {
-                   handleCreateNote('document');
-                   setShowCreateNoteTypeModal(false);
-                 }}
-                 className="flex items-center gap-4 p-4 rounded-2xl border border-charcoal/15 dark:border-white/5 hover:border-warmAmber/50 hover:bg-warmAmber/5 dark:hover:bg-warmAmber/5 transition-all text-left cursor-pointer group bg-white dark:bg-[#1E1E1E]"
-               >
-                 <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-500 shrink-0">
-                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                   </svg>
-                 </div>
-                 <h4 className="font-sans font-bold text-sm text-charcoal dark:text-white group-hover:text-warmAmber">
-                   Word Document
-                 </h4>
-               </button>
-
-                <button
-                  onClick={() => {
-                    handleCreateNote('sheet');
-                    setShowCreateNoteTypeModal(false);
-                  }}
-                  className="flex items-center gap-4 p-4 rounded-2xl border border-charcoal/15 dark:border-white/5 hover:border-warmAmber/50 hover:bg-warmAmber/5 dark:hover:bg-warmAmber/5 transition-all text-left cursor-pointer group bg-white dark:bg-[#1E1E1E]"
-                >
-                  <div className="w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-500 shrink-0">
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                    </svg>
-                  </div>
-                  <h4 className="font-sans font-bold text-sm text-charcoal dark:text-white group-hover:text-warmAmber">
-                    Spreadsheet
-                  </h4>
-                </button>
-
-                <button
-                  onClick={() => {
-                    handleCreateNote('tracker');
-                    setShowCreateNoteTypeModal(false);
-                  }}
-                  className="flex items-center gap-4 p-4 rounded-2xl border border-charcoal/15 dark:border-white/5 hover:border-warmAmber/50 hover:bg-warmAmber/5 dark:hover:bg-warmAmber/5 transition-all text-left cursor-pointer group bg-white dark:bg-[#1E1E1E]"
-                >
-                  <div className="w-10 h-10 rounded-full bg-warmAmber/10 flex items-center justify-center text-warmAmber shrink-0">
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                    </svg>
-                  </div>
-                  <h4 className="font-sans font-bold text-sm text-charcoal dark:text-white group-hover:text-warmAmber">
-                    Progress Tracker
-                  </h4>
-                </button>
-
-                <button
-                  onClick={() => {
-                    handleCreateNote('expense');
-                    setShowCreateNoteTypeModal(false);
-                  }}
-                  className="flex items-center gap-4 p-4 rounded-2xl border border-charcoal/15 dark:border-white/5 hover:border-warmAmber/50 hover:bg-warmAmber/5 dark:hover:bg-warmAmber/5 transition-all text-left cursor-pointer group bg-white dark:bg-[#1E1E1E]"
-                >
-                  <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-500 shrink-0">
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                  <h4 className="font-sans font-bold text-sm text-charcoal dark:text-white group-hover:text-warmAmber">
-                    Expense Tracker
-                  </h4>
-                </button>
-             </div>
-
-            <div className="flex justify-end gap-3">
+        <div
+          className="fixed inset-0 z-50 bg-[#101112]/80 flex items-center justify-center p-4 select-none"
+          onClick={() => setShowCreateNoteTypeModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#1C1E20] border border-[#3A3E42] p-6 max-w-md w-full text-[#E8E5DE]"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-[#2B2E31] mb-4">
+              <div>
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-[#E8E5DE]">
+                  Create Workspace
+                </h3>
+                <p className="text-xs text-[#A3A3A3] mt-0.5">Select a document format</p>
+              </div>
               <button
                 onClick={() => setShowCreateNoteTypeModal(false)}
-                className="px-5 py-2.5 rounded-full border border-charcoal/15 dark:border-white/10 text-xs font-sans font-semibold hover:bg-charcoal/5 dark:hover:bg-white/5 transition-all cursor-pointer text-charcoalMuted dark:text-gray-400 hover:text-charcoal dark:hover:text-white"
+                className="p-1 text-[#A3A3A3] hover:text-[#E8E5DE] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2 mb-5">
+              {[
+                { type: 'note' as const, label: 'Standard Note', desc: 'Clean rich-text note with tasks & sketches', icon: Plus },
+                { type: 'document' as const, label: 'Word Document', desc: 'Structured editorial page with tables', icon: FileText },
+                { type: 'sheet' as const, label: 'Spreadsheet', desc: 'Formula-enabled grid with live charts', icon: Table },
+                { type: 'tracker' as const, label: 'Progress Tracker', desc: 'Metrics, benchmarks, and trend reports', icon: TrendingUp },
+                { type: 'expense' as const, label: 'Expense Tracker', desc: 'Income/expense ledger & cashflow analysis', icon: DollarSign },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.type}
+                    onClick={() => {
+                      handleCreateNote(item.type);
+                      setShowCreateNoteTypeModal(false);
+                    }}
+                    className="w-full flex items-center gap-3.5 p-3 border border-[#2B2E31] hover:border-[#C5A46D] bg-[#101112] hover:bg-[#151618] transition-colors text-left cursor-pointer group"
+                  >
+                    <div className="w-9 h-9 border border-[#2B2E31] group-hover:border-[#C5A46D] bg-[#1C1E20] flex items-center justify-center text-[#C5A46D] shrink-0">
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h4 className="font-semibold text-xs text-[#E8E5DE] group-hover:text-[#C5A46D]">
+                        {item.label}
+                      </h4>
+                      <p className="text-[11px] text-[#A3A3A3] mt-0.5">{item.desc}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex justify-end pt-3 border-t border-[#2B2E31]">
+              <button
+                onClick={() => setShowCreateNoteTypeModal(false)}
+                className="px-4 py-1.5 border border-[#2B2E31] text-xs font-medium text-[#A3A3A3] hover:text-[#E8E5DE] cursor-pointer"
               >
                 Cancel
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Feedback Modal */}
+      {showFeedbackModal && (
+        <div
+          className="fixed inset-0 bg-[#101112]/80 z-50 flex items-center justify-center p-4"
+          onClick={() => setShowFeedbackModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-[#1C1E20] border border-[#3A3E42] p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-[#2B2E31]">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#E8E5DE]">
+                Workspace Feedback
+              </h4>
+              <button
+                onClick={() => setShowFeedbackModal(false)}
+                className="text-[#A3A3A3] hover:text-[#E8E5DE] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[#A3A3A3]">
+              Share suggestions or comments. Feedback is stored locally for the Developer Portal.
+            </p>
+            <form onSubmit={handleFeedbackSubmit} className="space-y-4">
+              <textarea
+                value={feedbackText}
+                onChange={(e) => setFeedbackText(e.target.value)}
+                placeholder="Write your feedback..."
+                className="w-full h-28 p-3 border border-[#2B2E31] focus:border-[#C5A46D] bg-[#101112] text-xs text-[#E8E5DE] outline-none resize-none placeholder:text-[#6E7175]"
+                required
+              />
+              <div className="flex justify-between items-center">
+                {feedbackSaved ? (
+                  <span className="text-xs text-[#C5A46D] font-medium flex items-center gap-1.5">
+                    <CheckCircle className="w-3.5 h-3.5" /> Saved locally.
+                  </span>
+                ) : (
+                  <div />
+                )}
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-[#C5A46D] hover:bg-[#D4B684] text-[#101112] text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                >
+                  Submit
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Developer Login Modal */}
+      {showDevLoginWelcome && (
+        <div className="fixed inset-0 bg-[#101112]/80 z-50 flex items-center justify-center p-4 select-none">
+          <div className="w-full max-w-sm bg-[#1C1E20] border border-[#3A3E42] p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#2B2E31]">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#E8E5DE]">Developer Portal</h4>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDevLoginWelcome(false);
+                  setDevLoginErrorWelcome('');
+                }}
+                className="text-[#A3A3A3] hover:text-[#E8E5DE] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleDevLoginSubmitWelcome} className="space-y-4 text-xs">
+              {devLoginErrorWelcome && (
+                <div className="p-2.5 bg-[#101112] text-[#C5A46D] border border-[#C5A46D] text-[11px] font-medium">
+                  {devLoginErrorWelcome}
+                </div>
+              )}
+              <div className="space-y-1.5">
+                <label className="text-[#A3A3A3] font-semibold uppercase tracking-wider text-[10px]">
+                  Developer ID
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Enter developer ID"
+                  value={devUserWelcome}
+                  onChange={(e) => setDevUserWelcome(e.target.value)}
+                  className="w-full px-3 py-2 border border-[#2B2E31] focus:border-[#C5A46D] bg-[#101112] text-[#E8E5DE] outline-none"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[#A3A3A3] font-semibold uppercase tracking-wider text-[10px]">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  placeholder="Enter password"
+                  value={devPassWelcome}
+                  onChange={(e) => setDevPassWelcome(e.target.value)}
+                  className="w-full px-3 py-2 border border-[#2B2E31] focus:border-[#C5A46D] bg-[#101112] text-[#E8E5DE] outline-none"
+                />
+              </div>
+              <div className="flex gap-2 justify-end pt-2 border-t border-[#2B2E31]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowDevLoginWelcome(false);
+                    setDevLoginErrorWelcome('');
+                  }}
+                  className="px-4 py-2 border border-[#2B2E31] text-[#A3A3A3] hover:text-[#E8E5DE] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-[#C5A46D] hover:bg-[#D4B684] text-[#101112] font-semibold uppercase tracking-wider cursor-pointer"
+                >
+                  Login
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Developer Feedback Portal Modal */}
+      {showDevPortalWelcome && (
+        <div className="fixed inset-0 bg-[#101112]/80 z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-2xl bg-[#1C1E20] border border-[#3A3E42] p-6 space-y-4 flex flex-col max-h-[85vh]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#2B2E31] shrink-0">
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-[#E8E5DE]">
+                  Developer Feedback Portal
+                </h4>
+                <p className="text-[11px] text-[#A3A3A3] mt-0.5">Manage locally stored user feedback.</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleClearAllWelcome}
+                  disabled={feedbacksWelcome.length === 0}
+                  className="px-3 py-1.5 border border-[#2B2E31] hover:border-[#C5A46D] disabled:opacity-40 text-[#E8E5DE] text-[10px] font-semibold uppercase cursor-pointer"
+                >
+                  Clear All
+                </button>
+                <button
+                  onClick={handleDevLogoutWelcome}
+                  className="px-3 py-1.5 border border-[#2B2E31] hover:border-[#C5A46D] text-[#A3A3A3] hover:text-[#E8E5DE] text-[10px] font-semibold uppercase cursor-pointer"
+                >
+                  Logout
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowDevPortalWelcome(false)}
+                  className="p-1 text-[#A3A3A3] hover:text-[#E8E5DE] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 py-1 text-left">
+              {feedbacksWelcome.length === 0 ? (
+                <div className="text-center py-12 text-[#6E7175] text-xs border border-dashed border-[#2B2E31] bg-[#101112]">
+                  No feedback received yet.
+                </div>
+              ) : (
+                feedbacksWelcome.map((fb) => (
+                  <div
+                    key={fb.id}
+                    className="p-4 bg-[#101112] border border-[#2B2E31] flex justify-between items-start gap-4"
+                  >
+                    <div className="space-y-1.5">
+                      <p className="text-xs text-[#E8E5DE] leading-relaxed whitespace-pre-wrap">{fb.text}</p>
+                      <span className="text-[10px] font-mono text-[#6E7175] block">
+                        {new Date(fb.timestamp).toLocaleString()}
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => handleDeleteFeedbackWelcome(fb.id)}
+                      className="p-1.5 border border-transparent hover:border-[#C5A46D] text-[#A3A3A3] hover:text-[#E8E5DE] cursor-pointer shrink-0"
+                      title="Delete Feedback"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
