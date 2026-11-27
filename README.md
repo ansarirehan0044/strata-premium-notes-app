@@ -130,3 +130,10 @@ src/
 ## Data Persistence
 
 All notes, folders, preferences, meeting briefings, profile details, feedback entries, and optional AI configuration are stored locally in the browser via `localStorage` and `sessionStorage`—no external database server is required to run the workspace.
+
+---
+
+## Contributors
+
+- **Isa Qureshi**
+
